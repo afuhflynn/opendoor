@@ -45,3 +45,13 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# local AI agent/tooling state
+.agents/
+.claude/
+.codex/
+CLAUDE.md
+skills-lock.json
+
+# convex generated code
+convex/_generated/
