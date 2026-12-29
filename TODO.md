@@ -1,0 +1,341 @@
+# OpenDoor — TODO & Phase Tracker
+
+> Companion to [`BUILD_PLAN.md`](./BUILD_PLAN.md). Check items off as they land.
+> **Target submit:** Jan 3, 2027 · **Hard cutoff:** Jan 4, 2027, 08:59 WAT (07:59 UTC)
+> **Last updated:** 2026-12-29
+
+## Status snapshot
+
+| Phase | Window (WAT) | Status | Exit criteria |
+| --- | --- | --- | --- |
+| P0 — Foundation & guardrails | Dec 29 | In progress | Dev boots, build passes, proxy + headers tested, providers wired |
+| P1 — Auth, onboarding & 24h promise | Dec 29–30 | Not started | Sign up → onboarding → handoff screen works |
+| P2 — Data model, contracts & eligibility | Dec 30 | Not started | Schema + engine tests + seed + assessments |
+| P3 — Firecrawl + Inngest ingestion | Dec 30–31 | Not started | Real URL → published opportunity with evidence |
+| P4 — Core product UX | Dec 31–Jan 1 | Not started | Browse → detail → save → apply journey complete |
+| P5 — AI copilot + AI Elements | Jan 1 | Not started | Streamed cited chat with tools + approval |
+| P6 — Notifications, Watch, Supermemory | Jan 1–2 | Not started | Reminders, 24h drop, diffs, memory fallback |
+| P7 — Polish, tests, seed, deploy | Jan 2–3 | Not started | Production live + demo story clean |
+| P8 — Submission | Jan 3 | Not started | Submitted on buildbreak.sh |
+
+**Legend:** `[ ]` todo · `[~]` in progress (add note) · `[x]` done · `[-]` intentionally cut (record why in Progress log)
+
+---
+
+## P0 — Foundation & guardrails (Dec 29)
+
+**Goal:** A clean, typed, secure foundation that boots and builds.
+
+### Dependencies & tooling
+- [x] Add runtime deps: `convex`, `@convex-dev/better-auth`, `better-auth`, `inngest`, `firecrawl`, `ai`, `@ai-sdk/react`, `@openrouter/ai-sdk-provider`, `@arcjet/next`, `resend`, `supermemory`, `zod`, `react-hook-form`, `@hookform/resolvers`, `@tanstack/react-table`, `@tanstack/react-query`, `lucide-react`, `motion`, `next-themes`, `sonner`, `clsx`, `tailwind-merge`, `class-variance-authority`, `@convex-dev/rate-limiter`, `server-only`, `@base-ui/react`
+- [x] Add dev deps: `vitest`, `@playwright/test`, `convex-test`, `@edge-runtime/vm`, `@axe-core/playwright`, `@tanstack/react-query-devtools`, `shadcn`
+- [x] Add scripts: `typecheck`, `test`, `test:watch`, `test:e2e`, `convex:dev`, `convex:deploy`
+- [~] Initialize shadcn/ui (Tailwind v4, `components.json` created; CSS variables/components generation pending)
+- [ ] Generate base shadcn components: button, input, label, textarea, select, dialog, sheet, dropdown-menu, popover, command, tooltip, tabs, badge, card, skeleton, separator, avatar, progress, checkbox, switch, sonner, table, form
+- [x] Configure `.env.example` with every variable name from plan §17 (documented, committed; `.env`/`.env*.local` ignored)
+- [ ] Confirm `pnpm lint` + `pnpm exec tsc --noEmit` pass
+
+### Convex foundation
+- [ ] `npx convex dev` initialized (or documented blocker if login unavailable)
+- [ ] `convex/schema.ts` skeleton + `convex/convex.config.ts` registering Better Auth component
+- [ ] `convex/auth.config.ts` + `convex/auth.ts` (Better Auth component setup)
+- [ ] Convex provider setup in `components/providers/convex-client-provider.tsx`
+- [ ] `convex/lib/authz.ts` helpers (require identity, ownership patterns)
+
+### Next.js 16 + proxy.ts
+- [ ] `lib/security/headers.ts` baseline security header helper (HSTS prod-only, CSP Report-Only baseline)
+- [ ] `lib/security/routes.ts` protected prefixes + auth pages + `matchesPrefix`
+- [ ] `proxy.ts` at root with matcher excluding `/api`, `_next`, static files, metadata
+- [ ] Optimistic redirect: unauth → `/sign-in?next=…`, auth on auth pages → `/dashboard`
+- [ ] No `runtime` export in `proxy.ts`; no DB/API calls inside proxy
+- [ ] Unit tests for route matching + header helper (`vitest`)
+
+### Arcjet foundation
+- [ ] `lib/security/arcjet.ts` base client + `.withRule()` profiles (`chatAj`, `submitUrlAj`, `authAj`, `signupEmailAj`)
+- [ ] Mode policy: `ARCJET_MODE` env, DRY_RUN by default in dev, LIVE in prod
+- [ ] `lib/security/deny.ts` decision → HTTP response mapping (429/403/400) + logging with request ID
+- [ ] Dev fallback when `ARCJET_KEY` absent (skip with warning, never crash local dev)
+- [ ] Unit tests for deny mapping
+- [ ] Confirm Arcjet NOT imported in `proxy.ts`
+
+### App shell foundations (design tokens & providers)
+- [ ] `app/globals.css` design tokens (light "Bone & Ink" + dark "Night Desk"), Tailwind v4 `@theme inline`, paper grain utility
+- [ ] Fonts wired in `app/layout.tsx`: Fraunces (`--font-display`), Geist, Geist Mono; metadata title/description for OpenDoor
+- [ ] `ThemeProvider` (next-themes) + `Toaster` (sonner) + Convex provider composition
+- [ ] TanStack Query provider (`QueryClientProvider`) + sensible defaults (staleTime, retry, refetchOnWindowFocus policy) + devtools in development
+- [ ] `lib/utils.ts` (`cn`), base UI primitives styled to the design system
+- [ ] Root `not-found.tsx`, `error.tsx`, `loading.tsx` and route-level skeleton patterns
+- [ ] `pnpm build` passes with `cacheComponents` + `partialPrefetching` enabled
+
+**P0 exit check:** `pnpm build` + `pnpm lint` + `pnpm exec tsc --noEmit` + `pnpm test` pass; dev server boots; proxy redirect tested with curl/Playwright.
+
+---
+
+## P1 — Auth, onboarding & 24-hour promise (Dec 29–30)
+
+**Goal:** A new user can create an account, complete onboarding, and immediately understand they should return in 24 hours.
+
+### Auth (Better Auth + Convex)
+- [ ] Better Auth config (email/password, email verification, password reset) with `@convex-dev/better-auth`
+- [ ] `app/api/auth/[...all]/route.ts` proxied to Convex handler; POST wrapped with Arcjet `authAj`
+- [ ] Auth pages: `/sign-in`, `/sign-up`, `/forgot-password`, `/reset-password`, `/verify-email` with editorial split layout
+- [ ] Email callbacks wired through `lib/notifications/email.ts` (Resend) with branded templates
+- [ ] Sign-out + session handling in user menu; redirect `next` param respected
+- [ ] Auth guards verified: protected route without cookie → `/sign-in?next=…`; Convex queries reject unauth users
+
+### Onboarding wizard
+- [ ] `/onboarding` layout (minimal chrome, progress indicator, save-per-step)
+- [ ] Step 1 Identity: country of residence, nationality, date of birth (optional with helper copy), display name
+- [ ] Step 2 Education: level, field of study, graduation year, institution (optional)
+- [ ] Step 3 Skills & interests: tag input with suggestions, experience years
+- [ ] Step 4 Goals & preferences: career goals, entrepreneurship interests, preferred categories, funding, locations, work modes
+- [ ] Step 5 Review & consent: what is stored, edit links, privacy note, "Complete profile" action
+- [ ] Validation with React Hook Form + shared Zod contracts; autosave drafts to Convex
+- [ ] Profile CRUD (`convex/profiles.ts`) with ownership checks; `/profile` edit page with completeness meter
+
+### 24-hour handoff
+- [ ] Handoff screen after onboarding: "Your first match drop lands in 24 hours" + what happens next + live index count + exact drop time in user timezone
+- [ ] "While you wait" section: browse opportunities now + submit first URL + optional notification channel prompt
+- [ ] Persist `firstMatchDropAt = now + 24h` on profile; emit `opendoor/onboarding.completed`
+- [ ] Inngest `onboarding-followup` function stub with `step.sleep("24h")` (test with shortened sleep in dev)
+- [ ] Dashboard `MatchDropCard`: countdown before drop → ready state after delivery → dismissible
+- [ ] Onboarding tests: new user completes wizard, profile saved, handoff screen visible, protected pages accessible
+
+**P1 exit check:** Fresh account journey works end-to-end locally in under 3 minutes; handoff screen and drop timestamp persist across reload.
+
+---
+
+## P2 — Data model, contracts & eligibility engine (Dec 30)
+
+**Goal:** The database and deterministic intelligence that everything else depends on.
+
+### Schema & functions
+- [ ] Full `convex/schema.ts`: profiles, opportunities, opportunitySources, opportunitySnapshots, eligibilityAssessments, savedOpportunities, applications, applicationTasks, notifications, notificationPreferences, researchThreads, researchMessages, ingestionJobs, aiRuns
+- [ ] Indexes per plan §8; search index on opportunities with filters
+- [ ] Shared Zod contracts in `lib/contracts/`: profile, opportunity, eligibility, application, notification, research, events, ai
+- [ ] Convex functions: opportunities (list/search/getBySlug/create/update/status), saved (toggle/watch), applications (create/updateStage/notes), applicationTasks (CRUD), notifications (list/markRead)
+- [ ] Ownership + auth tests for user-scoped functions (`convex-test`)
+- [ ] Rate limiter wired for sensitive mutations
+
+### Eligibility engine
+- [ ] `lib/eligibility/normalize.ts`: country, education level, category, funding, date normalization
+- [ ] `lib/eligibility/engine.ts`: Stage 1 hard criteria → eligible / potentially_eligible / not_eligible + checks + missingInfo
+- [ ] `lib/eligibility/ranking.ts`: Stage 2 deterministic relevance score + reasons
+- [ ] Unit tests: nationality list/all/unknown, age at deadline, education mismatch, field mismatch, missing data → potentially eligible, fail wins over high relevance
+- [ ] `convex/eligibility.ts` action/mutation to assess opportunity for user + recompute on profile update
+- [ ] Batch assessment on opportunity publish (service endpoint/mutation)
+
+### Seed
+- [ ] `convex/seed.ts` idempotent seed mutation with 12–20 realistic opportunities (Cameroon / Africa / global mix)
+- [ ] Verify real source URLs via Firecrawl where network allows; otherwise label `isDemo` clearly
+- [ ] Seed demo profile + saved/application/task examples for screenshots/demo
+- [ ] Search + filter queries return expected results on seed data
+
+**P2 exit check:** `pnpm test` green for engine; seeded data visible in Convex dashboard; assessments populated for demo user.
+
+---
+
+## P3 — Research engine: Firecrawl + Inngest (Dec 30–31)
+
+**Goal:** Submit a real opportunity URL and watch it become a structured, evidence-backed record.
+
+### Inngest
+- [ ] `inngest/client.ts` + typed events from shared contracts
+- [ ] `app/api/inngest/route.ts` serving all functions (`GET/POST/PUT`)
+- [ ] Local dev workflow verified with `npx inngest-cli@latest dev` + `INNGEST_DEV=1`
+- [ ] `convex/http.ts` service endpoints with constant-time `x-service-secret` check
+- [ ] `lib/security/service-auth.ts` helper
+
+### Firecrawl research wrapper
+- [ ] `lib/research/firecrawl.ts`: scrape, search, parse, batchScrape wrappers with Zod validation + error classes
+- [ ] `lib/research/planner.ts`: request → capability selection (cheap-first)
+- [ ] `lib/research/ssrf.ts`: URL validation (http/https only, block private/link-local/metadata/localhost, length limits)
+- [ ] Quota guard (daily/monthly counters in Convex) + user-facing budget messages
+
+### Ingestion pipeline
+- [ ] `lib/ai/provider.ts` + `lib/ai/models.ts` free-first chain (OpenRouter)
+- [ ] `lib/ai/extract-schema.ts` Zod extraction schema + evidence requirements
+- [ ] Extraction prompt with untrusted-content delimiters + no tool access
+- [ ] `inngest/functions/ingest-opportunity.ts`: load job → dedupe → scrape → extract → validate → publish / needs_review → emit published
+- [ ] Deterministic validation/normalization: dates, enums, URL hosts, evidence coverage, ambiguities
+- [ ] Dedupe by canonical URL + fuzzy title/org/deadline
+- [ ] `app/api/opportunities/submit/route.ts`: auth + Arcjet `submitUrlAj` + Zod + create job + emit event
+- [ ] Submit URL modal with live ingestion status (Convex subscription) + error/retry states
+- [ ] `/review` minimal queue for `needs_review` + approve/reject actions
+- [ ] Unit tests: SSRF guard, extraction validation, normalization, dedupe
+- [ ] Manual verification: real public fellowship URL → published with evidence, source URL, timestamps
+
+**P3 exit check:** Live ingestion of at least 2 real URLs works; bad URL is rejected safely; a blocked/ambiguous page lands in `needs_review` with reason.
+
+---
+
+## P4 — Core product UX (Dec 31–Jan 1)
+
+**Goal:** The complete discovery → understanding → action journey, with distinctive UI.
+
+### Design system & shell
+- [ ] App sidebar (collapsible, counts, "Add opportunity" CTA, user menu) + topbar (search trigger, notifications, avatar dropdown)
+- [ ] Mobile navigation (bottom tabs or sheet) + responsive checks 360/390/768/1280/1440
+- [ ] Command palette (`⌘K`): nav, search opportunities, submit URL, jump to application
+- [ ] Reusable `EligibilityStamp` (Eligible / Potentially eligible / Not eligible) + `EligibilityReceipt` + `EvidenceDrawer`
+- [ ] `DeadlineChip` with relative time + urgency states; `SourceBadge` (domain + last verified)
+- [ ] Empty, loading (skeletons shaped like final content), error (retry + request ID) states for every data surface
+- [ ] Pagination/cursor patterns for all lists (URL-synced filters/sort/page on discovery; bounded Convex/TanStack Query list fetching)
+
+### Pages
+- [ ] Landing page `/`: editorial hero, live sample opportunities, receipt preview, how-it-works, CTA
+- [ ] Discovery `/opportunities`: search, filter popovers (category, location, work mode, funding, education, deadline, eligibility), sort, results count, pagination/infinite list
+- [ ] Opportunity detail `/opportunities/[slug]`: 7 numbered sections, sticky action rail (eligibility verdict, relevance, save, start application), evidence quotes, source link, last verified
+- [ ] Dashboard `/dashboard`: greeting, profile completion, match drop card, upcoming deadlines, recommended matches, in-progress applications, recent discoveries
+- [ ] `/saved`: saved + watching list, quick actions, empty state
+- [ ] `/applications`: pipeline view toggle (board by stage / TanStack Table), filters, row actions dropdown
+- [ ] `/applications/[id]`: stage timeline, stage dropdown, tasks checklist + add task dialog, notes autosave, submission date, deadline, source
+- [ ] `/watch`: watched items, next check times, change history feed with diffs
+
+### Modals, dropdowns & interactions
+- [ ] Submit URL dialog (states: idle, validating, queued, scraping, extracting, needs_review, published, failed)
+- [ ] Confirm/save dialog (watch cadence), Add task dialog, Change stage menu, Delete confirmations
+- [ ] Notification preferences controls (also P6)
+- [ ] Toasts for all mutations with undo where reasonable
+- [ ] Keyboard accessibility pass on all dialogs/menus (focus trap, ESC, labels)
+
+**P4 exit check:** Manual journey works without any AI/notification dependency: browse → filter → detail → eligibility → save → start application → add task → move stage; looks intentional at all breakpoints.
+
+---
+
+## P5 — AI layer: Research Copilot + AI Elements (Jan 1)
+
+**Goal:** A genuinely useful, cited, safe AI research experience — not a chatbot bolted on.
+
+- [ ] Install shadcn/ui AI Elements patterns needed (Message, MessageScroller, Bubble, Trace, PromptInput/InputGroup, InlineCitation)
+- [ ] `lib/ai/prompts.ts` (copilot system prompt: untrusted web data, cite sources, never invent deadlines/requirements)
+- [ ] `lib/ai/tools.ts`: `searchOpportunities`, `getOpportunity`, `checkMyEligibility`, `listUpcomingDeadlines`, `webResearch` (queued)
+- [ ] Side-effect tools with approval: `saveOpportunity`, `createApplication`, `addApplicationTask`
+- [ ] `app/api/chat/route.ts`: auth → Arcjet `chatAj.protect` (shield, bot, tokenBucket, prompt injection) → persist user msg → context assembly (profile, assessments, Supermemory if available) → `streamText` + tools + `toUIMessageStreamResponse`
+- [ ] Persist assistant `UIMessage` on finish → Convex `researchMessages`; thread title generation (first message or AI short title)
+- [ ] `/research` + `/research/[threadId]`: `useChat`, thread sidebar (new/rename/delete), suggested prompt chips, streaming markdown, tool trace, inline citations, approval cards
+- [ ] Error states: rate limit (429), prompt injection (400), model unavailable (graceful retry / fallback message), offline
+- [ ] Suggested prompt defaults: "Fully funded tech fellowships open to Cameroonians", "What closes in the next 14 days?", "What am I missing for this scholarship?"
+- [ ] Manual test: answer contains only real catalogue records/sources; save action requires approval and updates UI live
+- [ ] Optional: `deep-research` Inngest function behind `RESEARCH_AGENT_ENABLED` + Firecrawl Agent API
+
+**P5 exit check:** Chat streams, cites stored sources, calls at least 2 tools, survives reload, enforces Arcjet rules in DRY_RUN logs and LIVE test.
+
+---
+
+## P6 — Notifications, Watch & Supermemory (Jan 1–2)
+
+**Goal:** OpenDoor watches opportunities and brings users back at the right time.
+
+### Notifications
+- [ ] Resend adapter + templates (verify email, reset password, welcome, deadline reminder, match drop, source changed)
+- [ ] Better Auth email callbacks wired to Resend
+- [ ] `dispatch-notification` Inngest function + in-app notifications table writes
+- [ ] Notification bell + inbox popover/sheet with read/unread states
+- [ ] `/settings/notifications`: channel toggles, lead days, quiet hours, timezone; store in `notificationPreferences`
+- [ ] `deadline-reminders` cron (hourly/daily) with dedupe + preference-aware timing
+- [ ] `onboarding-followup` real 24h delivery: recompute top matches → in-app + email/Photon notification → deep link to dashboard match drop
+
+### Opportunity Watch
+- [ ] `watch-refresh` Inngest cron + "Check now" manual trigger
+- [ ] Scrape → contentHash → diff structured fields → snapshots + opportunity update
+- [ ] Meaningful-change classification; ambiguous/large changes → `needs_review`
+- [ ] Watcher fan-out notifications (only watchers/saved/active applications)
+- [ ] `/watch` UI shows change timeline with field diffs and source links
+- [ ] Verify a simulated deadline change produces snapshot + notification
+
+### Photon & Supermemory
+- [ ] `lib/notifications/photon.ts` adapter (Telegram first; WhatsApp if quick) with graceful skip when unconfigured
+- [ ] Channel handle linking flow in notification settings
+- [ ] `lib/memory/supermemory.ts`: sync profile summary on onboarding/profile update; retrieve context in ranking/copilot; delete on account deletion
+- [ ] Fallback tests: missing Supermemory/Photon keys keep core flows working
+- [ ] Account deletion removes profile + user data + Supermemory namespace (document Convex auth user cleanup)
+
+**P6 exit check:** Deadline reminder + 24h match drop are delivered in-app and via at least one external channel in dev/prod; watch diff visible in `/watch`; everything works with Supermemory disabled.
+
+---
+
+## P7 — Polish, tests, seed, deploy (Jan 2–3)
+
+**Goal:** Make it look and feel finished, then ship it.
+
+### Design quality (Impeccable flow)
+- [ ] `critique` pass on landing, discovery, detail, dashboard, applications, research
+- [ ] `audit` pass: contrast AA, keyboard nav, focus states, aria labels, reduced motion, responsive 360/390/768/1280/1440
+- [ ] `polish` pass: typography rhythm, spacing scale, stamp/receipt aesthetics, micro-interactions
+- [ ] `harden` pass: empty/loading/error/offline states, long titles, missing deadlines, zero results
+- [ ] Copy review: remove filler/hype, ensure eligibility language is precise and non-judgmental
+- [ ] Fonts loaded via `next/font`, no FOUT/CLS surprises; metadata + OG image + favicon
+
+### Tests & performance
+- [ ] Vitest: engine, ranking, normalization, SSRF, dedupe, diff, proxy helpers, Arcjet deny mapping
+- [ ] Convex tests: ownership checks on user-scoped functions
+- [ ] Playwright e2e: onboarding→handoff; ingest→save→apply; copilot→citation→approve save; reminders/notifications
+- [ ] `pnpm exec tsc --noEmit`, `pnpm lint`, `pnpm test`, `pnpm build` all green
+- [ ] No console errors on demo path; Lighthouse sanity on landing + discovery
+
+### Demo & deploy
+- [ ] Demo seed data ready (real sources verified, demo account scenario)
+- [ ] Convex production deployment + production env vars
+- [ ] Vercel production deployment + env vars (`ARCJET_MODE=LIVE`, all integrations)
+- [ ] Inngest Cloud app synced; functions verified in production
+- [ ] Production smoke test: fresh signup + ingestion + eligibility + save + application + notification
+- [ ] Record 3-minute demo video following the 90-second story expanded with proof of each integration
+
+**P7 exit check:** Live URL works from a clean browser session; all gates pass; demo runs without ad-libbing around broken states.
+
+---
+
+## P8 — Submission (Jan 3, buffer to Jan 4 07:59 UTC)
+
+- [ ] Public GitHub repository pushed with clean history (no secrets/env files)
+- [ ] README: live URL, screenshots, demo video, architecture, setup, integrations
+- [ ] `.env.example` complete and accurate
+- [ ] `hackathon.md` refreshed via buildbreak skill from repo evidence (partner stack: only proven Build Break partners — convex, firecrawl, photon, supermemory; Arcjet is not a partner)
+- [ ] Confirm `hackathon.md` header fields: Live app, Repo, Frontend, Convex deployment, Components, Convex features, Auth, AI models
+- [ ] Demo video uploaded (≤ 3 min) + gallery image prepared
+- [ ] Submit at https://buildbreak.sh/submit with live URL + public repo + image + video
+- [ ] Verify gallery listing live
+- [ ] Buffer: fix any post-submit issues only if submission edits are allowed; otherwise leave stable
+
+---
+
+## Decisions log
+
+| Date | Decision | Bucket | Notes |
+| --- | --- | --- | --- |
+| 2026-12-29 | Next.js 16 `proxy.ts` (Node runtime) for security headers + optimistic cookie redirects only | Confirmed | Proxy is UX, not authorization |
+| 2026-12-29 | Arcjet in Next.js route handlers only (not `proxy.ts`, not Convex directly) | Confirmed | Arcjet docs + Next 16 guidance |
+| 2026-12-29 | AI Elements installed via shadcn/ui registry patterns (not deprecated `ai-elements` CLI) | Confirmed | `ui.shadcn.com/docs/ai-elements` |
+| 2026-12-29 | AI SDK 7 + OpenRouter, free-first model chain, paid escalation off by default | Confirmed | `AI_ALLOW_PAID=false` |
+| 2026-12-29 | Deterministic eligibility engine is source of truth; AI only explains/extracts | Confirmed | Three-state outcomes only |
+| 2026-12-29 | 24-hour post-onboarding handoff screen + scheduled match-drop notification | Confirmed | Product requirement from founder |
+| 2026-12-29 | Single watch scheduler owner: Inngest (`WATCH_DRIVER=inngest` default) | Proposed | Avoid double scheduling with Firecrawl Monitor |
+| 2026-12-29 | `/review` access gated by `REVIEWER_EMAILS` allowlist | Proposed | See BUILD_PLAN §20 |
+| 2026-12-29 | Public opportunity detail pages read-only without auth | Proposed | Saving/applying requires auth |
+| 2026-12-29 | CSP Report-Only first, promote to enforce only if clean | Proposed | See BUILD_PLAN §20 |
+
+---
+
+## Progress log
+
+Append newest at the bottom. Format: `### YYYY-MM-DD — Phase X` + 2–5 factual lines + files touched.
+
+### 2026-12-29 — Planning
+- Researched Next.js 16.5.3 bundled docs (`proxy.ts`, `cacheComponents`, authentication), Arcjet `@arcjet/next` 1.17 docs, AI SDK 7, shadcn/ui AI Elements, Better Auth Next.js 16 proxy guidance, Inngest v4 Next.js quick start, Convex Better Auth.
+- Wrote `BUILD_PLAN.md` and `TODO.md`.
+- No application code changed yet beyond build log setup (`hackathon.md`, `.agents/skills/buildbreak/`).
+
+### 2026-12-29 — P0 foundation setup (docs/tooling)
+- Installed runtime/dev dependencies (Convex, Better Auth, Inngest, Firecrawl, AI SDK/OpenRouter, Arcjet, Resend, Supermemory, TanStack Query/Table, shadcn tooling, Vitest/Playwright).
+- Added scripts, `.env.example` (documented; committed), updated `.gitignore` to keep `.env.example` tracked while ignoring real env files.
+- Wrote OpenDoor README, updated plan/TODO with TanStack Query + Next.js caching/skeleton/pagination direction, and prepared initial GitHub repo push on `main`.
+- Files: `package.json`, `pnpm-lock.yaml`, `pnpm-workspace.yaml`, `.env.example`, `.gitignore`, `README.md`, `BUILD_PLAN.md`, `TODO.md`, `CONTRIBUTING.md`, `AGENTS.md`, `components.json`.
+
+---
+
+## Blockers / questions
+
+- [ ] Convex login available for `npx convex dev`? (If not, scaffold schema/functions locally and wire deployment when credentials are available.)
+- [ ] OpenRouter API key, Firecrawl API key, Arcjet key, Inngest keys, Resend key, Photon key, Supermemory key availability for dev/prod.
+- [ ] Confirm proposed decisions in Decisions log.

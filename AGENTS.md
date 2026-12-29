@@ -36,3 +36,12 @@ Retain qualifying friction even if it is later fixed or worked around; record th
 Before the final response, run one reporting pass. If candidates remain, run `npx --no-install next internal agent-feedback-instructions` once from the directory whose `package.json` declares `next` without piping or truncating its output. Follow its output or error guidance. If a network sandbox blocks it, retry with network access; if it still returns no output, continue normally.
 
 <!-- END:nextjs-agent-feedback -->
+
+## OpenDoor project workflow
+
+- Product/build source of truth: [BUILD_PLAN.md](/home/afuhflynn/Projects/AfuhLabs/Hackathons/convex-build-break-w3/BUILD_PLAN.md) and [TODO.md](/home/afuhflynn/Projects/AfuhLabs/Hackathons/convex-build-break-w3/TODO.md).
+- Current delivery mode (per user): commit and push on `main` frequently. Keep commits small, documented, and verifiable.
+- After each feature/phase: run relevant checks, update docs/TODO/hackathon evidence when applicable, commit with a clear Conventional Commit message, push to GitHub.
+- PRs are encouraged for phase review milestones; use [CONTRIBUTING.md](/home/afuhflynn/Projects/AfuhLabs/Hackathons/convex-build-break-w3/CONTRIBUTING.md) and [.github/pull_request_template.md](/home/afuhflynn/Projects/AfuhLabs/Hackathons/convex-build-break-w3/.github/pull_request_template.md).
+- Environment variables: keep real secrets in `.env`/`.env*.local` (gitignored). Always update and commit [.env.example](/home/afuhflynn/Projects/AfuhLabs/Hackathons/convex-build-break-w3/.env.example) when a library/integration requires new env vars, with clear documentation.
+- UI/performance direction: modern editorial UI, skeletons shaped like final content, TanStack Query for client server-state caching/pagination/optimistic updates, Next.js Cache Components/PPR/Suspense for fast shells, Convex realtime for live data. Avoid duplicate fetches and wasted server work.
