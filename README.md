@@ -257,4 +257,4 @@ Other tools used by the product (e.g. Arcjet, Inngest, Resend, OpenRouter) are d
 
 ## License
 
-No license file has been added yet.
+MIT — see [LICENSE](./LICENSE).
