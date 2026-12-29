@@ -45,3 +45,24 @@ Before the final response, run one reporting pass. If candidates remain, run `np
 - PRs are encouraged for phase review milestones; use [CONTRIBUTING.md](/home/afuhflynn/Projects/AfuhLabs/Hackathons/convex-build-break-w3/CONTRIBUTING.md) and [.github/pull_request_template.md](/home/afuhflynn/Projects/AfuhLabs/Hackathons/convex-build-break-w3/.github/pull_request_template.md).
 - Environment variables: keep real secrets in `.env`/`.env*.local` (gitignored). Always update and commit [.env.example](/home/afuhflynn/Projects/AfuhLabs/Hackathons/convex-build-break-w3/.env.example) when a library/integration requires new env vars, with clear documentation.
 - UI/performance direction: modern editorial UI, skeletons shaped like final content, TanStack Query for client server-state caching/pagination/optimistic updates, Next.js Cache Components/PPR/Suspense for fast shells, Convex realtime for live data. Avoid duplicate fetches and wasted server work.
+
+<!-- BEGIN:convex-agent-rules -->
+
+## This is NOT the Convex you know
+
+<!-- prettier-ignore -->
+This version of Convex may differ from your training data: APIs, conventions and
+recommended components may all have changed. Before writing any Convex code,
+read `node_modules/convex/docs/what-to-use-when.md` first, then the relevant
+guide in `node_modules/convex/docs/`. They match the installed version.
+
+<!-- prettier-ignore -->
+If your user has no Convex account, `npx convex dev` runs a backend on this
+machine only. To put the app online without an account, follow
+`node_modules/convex/docs/auth.md`.
+
+`npx convex dev` adds this block back if it's removed, so commit it with your
+work.
+
+<!-- To turn this off, run npx convex ai-files disable. -->
+<!-- END:convex-agent-rules -->

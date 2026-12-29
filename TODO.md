@@ -31,13 +31,13 @@
 - [x] Add dev deps: `vitest`, `@playwright/test`, `convex-test`, `@edge-runtime/vm`, `@axe-core/playwright`, `@tanstack/react-query-devtools`, `shadcn`, `mprocs`
 - [x] Add scripts: `typecheck`, `test`, `test:watch`, `test:e2e`, `convex:dev`, `convex:deploy`, `dev:all` (mprocs), `inngest:dev`
 - [x] Add `mprocs.yaml` for parallel local dev (`next`, `convex`, `inngest`)
-- [~] Initialize shadcn/ui (Tailwind v4, `components.json` exists; base component generation still pending)
-- [ ] Generate base shadcn components: button, input, label, textarea, select, dialog, sheet, dropdown-menu, popover, command, tooltip, tabs, badge, card, skeleton, separator, avatar, progress, checkbox, switch, sonner, table, form
+- [x] Initialize shadcn/ui (Tailwind v4, `components.json` present)
+- [x] Generate base shadcn components (button, input, label, textarea, select, dialog, sheet, dropdown-menu, popover, command, tooltip, tabs, badge, card, skeleton, separator, avatar, progress, checkbox, switch, sonner, table, form + input-group)
 - [x] Configure `.env.example` with every variable name from plan §17 (documented, committed; `.env`/`.env*.local` ignored)
 - [x] Confirm `pnpm lint` + `pnpm exec tsc --noEmit` pass
 
 ### Convex foundation
-- [ ] `npx convex dev` initialized (or documented blocker if login unavailable)
+- [~] `npx convex dev` initialized (blocked this session: CLI requires interactive Convex login; run `pnpm convex:dev` locally to complete)
 - [~] `convex/schema.ts` skeleton + `convex/convex.config.ts` registering Better Auth component (scaffolded; generated types pending Convex dev)
 - [~] `convex/auth.config.ts` + `convex/auth.ts` (Better Auth component setup scaffolded; verify against installed package during first Convex run)
 - [x] Convex provider setup in `components/providers/convex-client-provider.tsx` (safe fallback when `NEXT_PUBLIC_CONVEX_URL` is missing)
@@ -52,10 +52,10 @@
 - [x] Unit tests for route matching + header helper (`vitest`)
 
 ### Arcjet foundation
-- [~] `lib/security/arcjet.ts` base client + `.withRule()` profiles (`chatAj`, `submitUrlAj`, `authAj`; `signupEmailAj` pending)
+- [x] `lib/security/arcjet.ts` base client + `.withRule()` profiles (`chatAj`, `submitUrlAj`, `authAj`, `signupEmailAj`) + `protectIfConfigured()` wrapper
 - [x] Mode policy: `ARCJET_MODE` env, DRY_RUN by default in dev, LIVE in prod
 - [x] `lib/security/deny.ts` decision → HTTP response mapping (429/403/400) + request ID header
-- [~] Dev fallback when `ARCJET_KEY` absent (scaffolded; add explicit skip/warn wrapper when wiring routes)
+- [x] Dev fallback when `ARCJET_KEY` absent (`protectIfConfigured` skips with warning in dev; throws in prod)
 - [x] Unit tests for deny mapping
 - [x] Confirm Arcjet NOT imported in `proxy.ts`
 
@@ -339,6 +339,12 @@ Append newest at the bottom. Format: `### YYYY-MM-DD — Phase X` + 2–5 factua
 - Validation: `pnpm typecheck` ✅, `pnpm test` ✅ (7 tests), `pnpm lint` ✅, `pnpm build` ✅ (Next 16.5.3 Turbopack, Cache Components + Partial Prefetching). Biome config updated to ignore local `.agents/.codex/.claude`.
 - Blockers/notes: `npx convex dev` not run (no interactive Convex login in this session); Convex generated types pending. Base shadcn component generation still pending.
 - Files: `mprocs.yaml`, `package.json`, `pnpm-lock.yaml`, `app/*`, `components/providers/*`, `lib/utils.ts`, `lib/security/*`, `proxy.ts`, `convex/*`, `tests/unit/security.test.ts`, `vitest.config.mts`, `biome.json`, `tsconfig.json`, `TODO.md`.
+
+### 2026-12-29 — P0 continuation (shadcn + Arcjet + smoke)
+- Generated base shadcn/ui components (`components/ui/*`) and fixed generated imports to use `@/lib/utils` (removed accidental `cn` package dep). Added TooltipProvider to app providers.
+- Tightened Arcjet: added `signupEmailAj`, prompt-injection rule on `chatAj`, and `protectIfConfigured()` (skip+warn in dev when key missing, deny/400/403/429 mapping, fail-open on decision error, prod requires key).
+- Smoke: `npx convex dev --once` blocked (requires interactive Convex login). `pnpm dev --port 3010` smoke confirmed proxy redirect `GET /dashboard` -> `307 /sign-in?next=%2Fdashboard` and security headers on `/`.
+- Files: `components/ui/*`, `components/providers/app-providers.tsx`, `lib/security/arcjet.ts`, `biome.json`, `package.json`, `pnpm-lock.yaml`, `TODO.md`, `AGENTS.md` (Convex agent rules block).
 
 ---
 

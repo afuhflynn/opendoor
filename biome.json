@@ -15,7 +15,8 @@
       "!build",
       "!.agents",
       "!.codex",
-      "!.claude"
+      "!.claude",
+      "!convex/_generated"
     ]
   },
   "formatter": {
@@ -44,5 +45,22 @@
         "organizeImports": "on"
       }
     }
-  }
+  },
+  "overrides": [
+    {
+      "includes": ["components/ui/**"],
+      "linter": {
+        "rules": {
+          "a11y": {
+            "useKeyWithClickEvents": "off",
+            "useSemanticElements": "off",
+            "noLabelWithoutControl": "off"
+          },
+          "suspicious": {
+            "noArrayIndexKey": "off"
+          }
+        }
+      }
+    }
+  ]
 }
