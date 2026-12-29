@@ -4,8 +4,7 @@
 
 OpenDoor is an AI-powered opportunity discovery, eligibility intelligence, and application-tracking platform for African students, graduates, young professionals, and builders. It is being built for the **Convex Build Break — Week 3** hackathon (Dec 28, 2026 – Jan 3, 2027).
 
-**Repository:** https://github.com/afuhflynn/opendoor  
-**Build plan:** [`BUILD_PLAN.md`](./BUILD_PLAN.md) · **Task tracker:** [`TODO.md`](./TODO.md) · **Delivery workflow:** [`CONTRIBUTING.md`](./CONTRIBUTING.md) · **Hackathon log:** [`hackathon.md`](./hackathon.md)
+**Build plan:** [`BUILD_PLAN.md`](./BUILD_PLAN.md) · **Task tracker:** [`TODO.md`](./TODO.md)
 
 ## Project status
 
