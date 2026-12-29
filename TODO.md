@@ -2,7 +2,7 @@
 
 > Companion to [`BUILD_PLAN.md`](./BUILD_PLAN.md). Check items off as they land.
 > **Target submit:** Jan 3, 2027 · **Hard cutoff:** Jan 4, 2027, 08:59 WAT (07:59 UTC)
-> **Last updated:** 2026-12-29
+> **Last updated:** 2026-12-29 (P0 foundation scaffold + mprocs landed)
 
 ## Status snapshot
 
@@ -28,44 +28,45 @@
 
 ### Dependencies & tooling
 - [x] Add runtime deps: `convex`, `@convex-dev/better-auth`, `better-auth`, `inngest`, `firecrawl`, `ai`, `@ai-sdk/react`, `@openrouter/ai-sdk-provider`, `@arcjet/next`, `resend`, `supermemory`, `zod`, `react-hook-form`, `@hookform/resolvers`, `@tanstack/react-table`, `@tanstack/react-query`, `lucide-react`, `motion`, `next-themes`, `sonner`, `clsx`, `tailwind-merge`, `class-variance-authority`, `@convex-dev/rate-limiter`, `server-only`, `@base-ui/react`
-- [x] Add dev deps: `vitest`, `@playwright/test`, `convex-test`, `@edge-runtime/vm`, `@axe-core/playwright`, `@tanstack/react-query-devtools`, `shadcn`
-- [x] Add scripts: `typecheck`, `test`, `test:watch`, `test:e2e`, `convex:dev`, `convex:deploy`
-- [~] Initialize shadcn/ui (Tailwind v4, `components.json` created; CSS variables/components generation pending)
+- [x] Add dev deps: `vitest`, `@playwright/test`, `convex-test`, `@edge-runtime/vm`, `@axe-core/playwright`, `@tanstack/react-query-devtools`, `shadcn`, `mprocs`
+- [x] Add scripts: `typecheck`, `test`, `test:watch`, `test:e2e`, `convex:dev`, `convex:deploy`, `dev:all` (mprocs), `inngest:dev`
+- [x] Add `mprocs.yaml` for parallel local dev (`next`, `convex`, `inngest`)
+- [~] Initialize shadcn/ui (Tailwind v4, `components.json` exists; base component generation still pending)
 - [ ] Generate base shadcn components: button, input, label, textarea, select, dialog, sheet, dropdown-menu, popover, command, tooltip, tabs, badge, card, skeleton, separator, avatar, progress, checkbox, switch, sonner, table, form
 - [x] Configure `.env.example` with every variable name from plan §17 (documented, committed; `.env`/`.env*.local` ignored)
-- [ ] Confirm `pnpm lint` + `pnpm exec tsc --noEmit` pass
+- [x] Confirm `pnpm lint` + `pnpm exec tsc --noEmit` pass
 
 ### Convex foundation
 - [ ] `npx convex dev` initialized (or documented blocker if login unavailable)
-- [ ] `convex/schema.ts` skeleton + `convex/convex.config.ts` registering Better Auth component
-- [ ] `convex/auth.config.ts` + `convex/auth.ts` (Better Auth component setup)
-- [ ] Convex provider setup in `components/providers/convex-client-provider.tsx`
-- [ ] `convex/lib/authz.ts` helpers (require identity, ownership patterns)
+- [~] `convex/schema.ts` skeleton + `convex/convex.config.ts` registering Better Auth component (scaffolded; generated types pending Convex dev)
+- [~] `convex/auth.config.ts` + `convex/auth.ts` (Better Auth component setup scaffolded; verify against installed package during first Convex run)
+- [x] Convex provider setup in `components/providers/convex-client-provider.tsx` (safe fallback when `NEXT_PUBLIC_CONVEX_URL` is missing)
+- [x] `convex/lib/authz.ts` helpers (require identity, ownership patterns)
 
 ### Next.js 16 + proxy.ts
-- [ ] `lib/security/headers.ts` baseline security header helper (HSTS prod-only, CSP Report-Only baseline)
-- [ ] `lib/security/routes.ts` protected prefixes + auth pages + `matchesPrefix`
-- [ ] `proxy.ts` at root with matcher excluding `/api`, `_next`, static files, metadata
-- [ ] Optimistic redirect: unauth → `/sign-in?next=…`, auth on auth pages → `/dashboard`
-- [ ] No `runtime` export in `proxy.ts`; no DB/API calls inside proxy
-- [ ] Unit tests for route matching + header helper (`vitest`)
+- [x] `lib/security/headers.ts` baseline security header helper (HSTS prod-only, CSP Report-Only baseline)
+- [x] `lib/security/routes.ts` protected prefixes + auth pages + `matchesPrefix`
+- [x] `proxy.ts` at root with matcher excluding `/api`, `_next`, static files, metadata
+- [x] Optimistic redirect: unauth → `/sign-in?next=…`, auth on auth pages → `/dashboard`
+- [x] No `runtime` export in `proxy.ts`; no DB/API calls inside proxy
+- [x] Unit tests for route matching + header helper (`vitest`)
 
 ### Arcjet foundation
-- [ ] `lib/security/arcjet.ts` base client + `.withRule()` profiles (`chatAj`, `submitUrlAj`, `authAj`, `signupEmailAj`)
-- [ ] Mode policy: `ARCJET_MODE` env, DRY_RUN by default in dev, LIVE in prod
-- [ ] `lib/security/deny.ts` decision → HTTP response mapping (429/403/400) + logging with request ID
-- [ ] Dev fallback when `ARCJET_KEY` absent (skip with warning, never crash local dev)
-- [ ] Unit tests for deny mapping
-- [ ] Confirm Arcjet NOT imported in `proxy.ts`
+- [~] `lib/security/arcjet.ts` base client + `.withRule()` profiles (`chatAj`, `submitUrlAj`, `authAj`; `signupEmailAj` pending)
+- [x] Mode policy: `ARCJET_MODE` env, DRY_RUN by default in dev, LIVE in prod
+- [x] `lib/security/deny.ts` decision → HTTP response mapping (429/403/400) + request ID header
+- [~] Dev fallback when `ARCJET_KEY` absent (scaffolded; add explicit skip/warn wrapper when wiring routes)
+- [x] Unit tests for deny mapping
+- [x] Confirm Arcjet NOT imported in `proxy.ts`
 
 ### App shell foundations (design tokens & providers)
-- [ ] `app/globals.css` design tokens (light "Bone & Ink" + dark "Night Desk"), Tailwind v4 `@theme inline`, paper grain utility
-- [ ] Fonts wired in `app/layout.tsx`: Fraunces (`--font-display`), Geist, Geist Mono; metadata title/description for OpenDoor
-- [ ] `ThemeProvider` (next-themes) + `Toaster` (sonner) + Convex provider composition
-- [ ] TanStack Query provider (`QueryClientProvider`) + sensible defaults (staleTime, retry, refetchOnWindowFocus policy) + devtools in development
-- [ ] `lib/utils.ts` (`cn`), base UI primitives styled to the design system
-- [ ] Root `not-found.tsx`, `error.tsx`, `loading.tsx` and route-level skeleton patterns
-- [ ] `pnpm build` passes with `cacheComponents` + `partialPrefetching` enabled
+- [x] `app/globals.css` design tokens (light "Bone & Ink" + dark "Night Desk"), Tailwind v4 `@theme inline`, paper grain utility
+- [x] Fonts wired in `app/layout.tsx`: Fraunces (`--font-display`), Geist, Geist Mono; metadata title/description for OpenDoor
+- [x] `ThemeProvider` (next-themes) + `Toaster` (sonner) + Convex provider composition
+- [x] TanStack Query provider (`QueryClientProvider`) + sensible defaults (staleTime, retry, refetchOnWindowFocus policy) + devtools in development
+- [x] `lib/utils.ts` (`cn`), base UI primitives styled to the design system
+- [x] Root `not-found.tsx`, `error.tsx`, `loading.tsx` and route-level skeleton patterns
+- [x] `pnpm build` passes with `cacheComponents` + `partialPrefetching` enabled
 
 **P0 exit check:** `pnpm build` + `pnpm lint` + `pnpm exec tsc --noEmit` + `pnpm test` pass; dev server boots; proxy redirect tested with curl/Playwright.
 
@@ -331,6 +332,13 @@ Append newest at the bottom. Format: `### YYYY-MM-DD — Phase X` + 2–5 factua
 - Added scripts, `.env.example` (documented; committed), updated `.gitignore` to keep `.env.example` tracked while ignoring real env files.
 - Wrote OpenDoor README, updated plan/TODO with TanStack Query + Next.js caching/skeleton/pagination direction, and prepared initial GitHub repo push on `main`.
 - Files: `package.json`, `pnpm-lock.yaml`, `pnpm-workspace.yaml`, `.env.example`, `.gitignore`, `README.md`, `BUILD_PLAN.md`, `TODO.md`, `CONTRIBUTING.md`, `AGENTS.md`, `components.json`.
+
+### 2026-12-29 — P0 foundation scaffold (code)
+- Added `mprocs.yaml` + `dev:all`/`inngest:dev` scripts (parallel `next` + `convex` + `inngest` dev, modeled after w2 setup); installed `mprocs` dev dep.
+- Implemented P0 shell/security foundations: OpenDoor design tokens (Bone & Ink / Night Desk), Fraunces+Geist fonts, app providers (theme + Convex-safe + TanStack Query + Sonner), landing placeholder, root loading/error/not-found, `proxy.ts` optimistic auth redirects + security headers, Arcjet/deny helpers, Convex skeleton (`convex/schema.ts`, auth/config stubs, authz helpers).
+- Validation: `pnpm typecheck` ✅, `pnpm test` ✅ (7 tests), `pnpm lint` ✅, `pnpm build` ✅ (Next 16.5.3 Turbopack, Cache Components + Partial Prefetching). Biome config updated to ignore local `.agents/.codex/.claude`.
+- Blockers/notes: `npx convex dev` not run (no interactive Convex login in this session); Convex generated types pending. Base shadcn component generation still pending.
+- Files: `mprocs.yaml`, `package.json`, `pnpm-lock.yaml`, `app/*`, `components/providers/*`, `lib/utils.ts`, `lib/security/*`, `proxy.ts`, `convex/*`, `tests/unit/security.test.ts`, `vitest.config.mts`, `biome.json`, `tsconfig.json`, `TODO.md`.
 
 ---
 

@@ -1,0 +1,7 @@
+procs:
+  next:
+    cmd: ["pnpm", "dev"]
+  convex:
+    cmd: ["pnpm", "convex:dev"]
+  inngest:
+    cmd: ["pnpm", "inngest:dev"]

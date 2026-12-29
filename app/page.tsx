@@ -1,69 +1,145 @@
-import Image from "next/image";
+import Link from "next/link";
+
+const signals = [
+  {
+    label: "01 / Discover",
+    title: "Opportunities, not noise",
+    body: "Scholarships, fellowships, grants, internships, and more — gathered in one place.",
+  },
+  {
+    label: "02 / Understand",
+    title: "Eligibility, with receipts",
+    body: "Every verdict shows the criteria, your match, and the source evidence behind it.",
+  },
+  {
+    label: "03 / Act",
+    title: "Deadlines you don’t miss",
+    body: "Save, plan, and get reminded before the door closes.",
+  },
+];
 
 export default function Home() {
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
+    <main className="paper-grain min-h-screen">
+      <div className="mx-auto flex w-full max-w-6xl flex-col gap-16 px-6 py-16 md:py-24">
+        <header className="flex items-center justify-between gap-4 border-b border-border pb-6">
+          <div className="flex items-baseline gap-3">
+            <span className="font-display text-2xl tracking-tight">
+              OpenDoor
+            </span>
+            <span className="hidden font-mono text-xs uppercase tracking-[0.2em] text-muted-foreground sm:inline">
+              Opportunity Intelligence
+            </span>
+          </div>
+          <div className="flex items-center gap-3">
+            <Link
+              href="/sign-in"
+              className="text-sm text-muted-foreground transition-colors hover:text-foreground"
             >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
+              Sign in
+            </Link>
+            <Link
+              href="/sign-up"
+              className="inline-flex rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-opacity hover:opacity-90"
             >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
-    </div>
+              Get started
+            </Link>
+          </div>
+        </header>
+
+        <section className="grid gap-10 lg:grid-cols-[1.1fr_0.9fr] lg:items-end">
+          <div className="space-y-6">
+            <p className="font-mono text-xs uppercase tracking-[0.2em] text-muted-foreground">
+              For students, graduates & builders across Africa
+            </p>
+            <h1 className="max-w-3xl font-display text-5xl leading-[0.95] tracking-tight text-balance sm:text-6xl md:text-7xl">
+              Find the doors that are actually open to you.
+            </h1>
+            <p className="max-w-xl text-lg leading-8 text-muted-foreground">
+              OpenDoor discovers real opportunities, explains your eligibility
+              with evidence from the source, and helps you act before the
+              deadline.
+            </p>
+            <div className="flex flex-wrap gap-3 pt-2">
+              <Link
+                href="/sign-up"
+                className="inline-flex rounded-md bg-primary px-5 py-3 text-sm font-medium text-primary-foreground transition-opacity hover:opacity-90"
+              >
+                Build your profile
+              </Link>
+              <Link
+                href="/opportunities"
+                className="inline-flex rounded-md border border-border bg-card px-5 py-3 text-sm font-medium text-foreground transition-colors hover:bg-accent"
+              >
+                Browse opportunities
+              </Link>
+            </div>
+          </div>
+
+          <div className="rounded-2xl border border-border bg-card p-6 shadow-sm">
+            <div className="flex items-center justify-between border-b border-border pb-4">
+              <p className="font-mono text-xs uppercase tracking-[0.18em] text-muted-foreground">
+                Eligibility receipt
+              </p>
+              <span className="rounded-full bg-eligible/15 px-3 py-1 font-mono text-[11px] uppercase tracking-[0.12em] text-eligible">
+                Eligible
+              </span>
+            </div>
+            <div className="space-y-4 pt-5">
+              <div>
+                <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-muted-foreground">
+                  Sample opportunity
+                </p>
+                <h2 className="mt-2 font-display text-2xl leading-tight tracking-tight">
+                  Global Innovation Fellowship
+                </h2>
+                <p className="mt-1 text-sm text-muted-foreground">
+                  Future Builders Foundation · Fully funded · Closes in 12 days
+                </p>
+              </div>
+              <ul className="space-y-3 text-sm">
+                <li className="flex items-start justify-between gap-4 border-t border-border pt-3">
+                  <span className="text-muted-foreground">Nationality</span>
+                  <span className="font-medium text-eligible">
+                    Cameroon accepted
+                  </span>
+                </li>
+                <li className="flex items-start justify-between gap-4 border-t border-border pt-3">
+                  <span className="text-muted-foreground">Education</span>
+                  <span className="font-medium text-eligible">
+                    Undergraduate meets requirement
+                  </span>
+                </li>
+                <li className="flex items-start justify-between gap-4 border-t border-border pt-3">
+                  <span className="text-muted-foreground">Experience</span>
+                  <span className="font-medium text-potentially-eligible">
+                    Verify on source
+                  </span>
+                </li>
+              </ul>
+              <p className="border-t border-border pt-4 font-mono text-[11px] leading-5 text-muted-foreground">
+                Source: example.org · Last verified: not yet connected
+              </p>
+            </div>
+          </div>
+        </section>
+
+        <section className="grid gap-px overflow-hidden rounded-2xl border border-border bg-border md:grid-cols-3">
+          {signals.map((item) => (
+            <article key={item.label} className="bg-card p-6">
+              <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-muted-foreground">
+                {item.label}
+              </p>
+              <h2 className="mt-4 font-display text-2xl tracking-tight">
+                {item.title}
+              </h2>
+              <p className="mt-3 leading-7 text-muted-foreground">
+                {item.body}
+              </p>
+            </article>
+          ))}
+        </section>
+      </div>
+    </main>
   );
 }
