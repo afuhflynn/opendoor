@@ -385,6 +385,7 @@ Append newest at the bottom. Format: `### YYYY-MM-DD — Phase X` + 2–5 factua
 - Convex identity seam now requires `user.emailVerified` (`convex/lib/auth.ts` `getCurrentUserId`, `convex/auth.ts` `getCurrentUser`), so unverified users cannot read profile/saved/application/notification data even if a stale session exists.
 - Files: `convex/auth.ts`, `convex/lib/auth.ts`, `lib/notifications/email.ts`, `lib/auth/auth-errors.ts`, `lib/auth-client.ts`, `components/auth/sign-up-form.tsx`, `components/auth/sign-in-form.tsx`, `components/auth/verify-email-state.tsx`, `tests/unit/email-verification.test.ts`, `.env.example`.
 - Validation: `pnpm typecheck` ✅, `pnpm lint` ✅, `pnpm test` ✅ (45 tests), `npx convex dev --once` ✅, `pnpm build` ✅ (pending final re-run after doc edits).
+- Live smoke (Next dev on :3000, dev deployment with `RESEND_API_KEY` set): sign-up with a new email → redirected to `/verify-email?email=...&next=/onboarding` (no session); sign-in with those unverified credentials → still on verify page with info toast (sign-in refused); protected `/dashboard` without session → `307 /sign-in?next=%2Fdashboard`; manual verify with a wrong 6-digit code → "That code is incorrect." (client reached the OTP verify endpoint). Real code+link entry still needs the inbox (Resend) since no mailbox is available in this environment.
 
 ---
 
