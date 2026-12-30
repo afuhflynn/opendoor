@@ -3,6 +3,7 @@ import type { MutationCtx, QueryCtx } from "./_generated/server";
 import { internalQuery, mutation, query } from "./_generated/server";
 import { authComponent } from "./auth";
 import { recomputeAssessmentsForOpportunity } from "./lib/assessments";
+import { resolvePendingWatch } from "./watch";
 
 /**
  * Human review queue for `needs_review` opportunities (BUILD_PLAN §10.2).
@@ -88,6 +89,7 @@ export const approve = mutation({
     if (!opportunity) {
       throw new ConvexError({ code: "NOT_FOUND", message: "Not found." });
     }
+    if (await resolvePendingWatch(ctx, opportunity, "approved")) return null;
     const now = Date.now();
     await ctx.db.patch(args.opportunityId, {
       status: "published",
@@ -108,6 +110,7 @@ export const reject = mutation({
     if (!opportunity) {
       throw new ConvexError({ code: "NOT_FOUND", message: "Not found." });
     }
+    if (await resolvePendingWatch(ctx, opportunity, "rejected")) return null;
     await ctx.db.patch(args.opportunityId, {
       status: "archived",
       updatedAt: Date.now(),
