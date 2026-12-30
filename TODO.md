@@ -2,7 +2,7 @@
 
 > Companion to [`BUILD_PLAN.md`](./BUILD_PLAN.md). Check items off as they land.
 > **Target submit:** Jan 3, 2027 · **Hard cutoff:** Jan 4, 2027, 08:59 WAT (07:59 UTC)
-> **Last updated:** 2026-12-30 (P3 code complete: SSRF/dedupe/planner/Firecrawl wrappers, free-first AI extraction, ingest-opportunity Inngest workflow, secret-guarded Convex service endpoints, submit route + live-status modal, /review queue; 75 tests green, build green; live 2-URL smoke pending OPENROUTER_API_KEY; P2 landed: full schema, shared contracts, deterministic eligibility engine + ranking, Convex domain functions, rate limiter, seed + convex-test coverage; P1 live index count wired; email verification now requires a 6-digit code AND a verification link, and blocks sign-in until verified; Phase 3 plan drafted, Convex dev verified available)
+> **Last updated:** 2026-12-30 — **P4 plan locked and execution starting** (founder directive: no scope cuts — full 12-screen adaptive onboarding + every P4 surface; "Modern warm desk" redesign with Sora; see [docs/plans/phase-4-plan.md](docs/plans/phase-4-plan.md)). Earlier status (P3 code complete: SSRF/dedupe/planner/Firecrawl wrappers, free-first AI extraction, ingest-opportunity Inngest workflow, secret-guarded Convex service endpoints, submit route + live-status modal, /review queue; 75 tests green, build green; live 2-URL smoke pending OPENROUTER_API_KEY; P2 landed: full schema, shared contracts, deterministic eligibility engine + ranking, Convex domain functions, rate limiter, seed + convex-test coverage; P1 live index count wired; email verification now requires a 6-digit code AND a verification link, and blocks sign-in until verified; Phase 3 plan drafted, Convex dev verified available)
 
 ## Status snapshot
 
@@ -12,7 +12,7 @@
 | P1 — Auth, onboarding & 24h promise | Dec 29–30 | In progress (live smoke pending) | Sign up → onboarding → handoff screen works |
 | P2 — Data model, contracts & eligibility | Dec 30 | Done | Schema + engine tests + seed + assessments |
 | P3 — Firecrawl + Inngest ingestion | Dec 30–31 | Code complete; live AI smoke pending (OpenRouter key) | Real URL → published opportunity with evidence |
-| P4 — Core product UX | Dec 31–Jan 1 | Not started | Browse → detail → save → apply journey complete |
+| P4 — Core product UX + full onboarding vision | Dec 30–Jan 1 | In progress (plan locked) | Full 12-screen onboarding + completion gate; shell/⌘K/bell; browse → detail → save → apply; dashboard/saved/watch/landing |
 | P5 — AI copilot + AI Elements | Jan 1 | Not started | Streamed cited chat with tools + approval |
 | P6 — Notifications, Watch, Supermemory | Jan 1–2 | Not started | Reminders, 24h drop, diffs, memory fallback |
 | P7 — Polish, tests, seed, deploy | Jan 2–3 | Not started | Production live + demo story clean |
@@ -178,7 +178,17 @@
 
 ## P4 — Core product UX (Dec 31–Jan 1)
 
-**Goal:** The complete discovery → understanding → action journey, with distinctive UI.
+**Goal:** The complete discovery → understanding → action journey, with distinctive UI — **plus the full 12-screen adaptive onboarding vision** (founder directive 2026-12-30: no scope cuts/deferrals inside P4).
+
+> **Locked file-level plan:** [`docs/plans/phase-4-plan.md`](docs/plans/phase-4-plan.md) — "Modern warm desk" redesign (Sora display; warm Bone/Clay retained; rounded cards, soft shadows, pastel category chips, floating sidebar, sticky action bars), app shell + command palette + notification bell + onboarding-completion gate, backend read models, and slices 1–9.
+
+### Onboarding Full Vision (in scope for P4)
+- [ ] Schema/contracts v2: identity/location/education extras, goals/support objects, social links, referral, marketing consent, `profileExperiences` + `profileDocuments` tables, digest prefs
+- [ ] `profiles.completeOnboardingV2` (profile + experiences + prefs + draft clear + assessment recompute); Convex storage upload + document CRUD
+- [ ] AI routes: adaptive follow-ups, profile synthesis, social enrichment (Zod + free-model chain + deterministic fallback); client PDF/DOCX text extraction with paste fallback
+- [ ] Flow engine + 12 beats: Welcome/depth → Identity → Location → Education & Experience → Interests → Goals (adaptive) → Challenges → Profiles & Documents → Referral → Preferences → AI Review → Handoff
+- [ ] Sticky bottom nav, searchable tile grids, repeatable entries, upload dropzone, review with accept-suggestion; resume at exact screen; honor `?next=`
+- [ ] `/profile` reuses the same section fields for later editing
 
 ### Design system & shell
 - [ ] App sidebar (collapsible, counts, "Add opportunity" CTA, user menu) + topbar (search trigger, notifications, avatar dropdown)
@@ -322,6 +332,10 @@
 | 2026-12-30 | Public opportunity detail pages read-only without auth | Confirmed | Saving/applying requires auth |
 | 2026-12-30 | Photon channels: Telegram first; WhatsApp if quick | Confirmed | Optional (P6); degrade to in-app + email when unconfigured |
 | 2026-12-29 | CSP Report-Only first, promote to enforce only if clean | Proposed | See BUILD_PLAN §20 |
+| 2026-12-30 | Visual direction pivots from editorial Fraunces "field guide" to **modern clean warm SaaS**: Sora display, rounded-2xl/3xl cards, soft shadows, pastel category chips, floating icon sidebar, sticky bottom action bars (founder refs im1–im6) | Confirmed by founder | Bone/Clay palette + evidence/verdict substance retained; BUILD_PLAN §6 typography superseded |
+| 2026-12-30 | Onboarding ships the **full 12-screen adaptive vision** in P4 (AI follow-ups, document upload/analysis, social enrichment, AI review) with deterministic fallbacks + Quick Start depth | Confirmed by founder ("everything must be implemented") | AI never writes profile without explicit confirmation; optional screens skippable but all built |
+| 2026-12-30 | Onboarding completion gate: hard redirect on personalized app surfaces; public `/opportunities` + detail stay browsable; save/apply prompts completion | Confirmed | Proxy stays cookie-only; enforcement via server guard + reactive client shell gate |
+| 2026-12-30 | App shell wraps the `(app)` group with adaptive chrome (floating sidebar authed / public header anon); opportunities stay in `(app)` for chrome continuity | Confirmed | Deviates from BUILD_PLAN §7's marketing-group split; URLs unchanged |
 
 ---
 
@@ -408,6 +422,11 @@ Files: TODO.md.
 - Verification: `tests/unit/{ssrf,planner,dedupe,extraction-validation}.test.ts` + `convex/p3.test.ts` (4 ingestion tests). `pnpm typecheck` ✅, `pnpm lint` ✅, `pnpm test` ✅ 75 tests, `pnpm build` ✅ (all routes incl. `/api/opportunities/submit`, `/review`). Live: Firecrawl scrape of example.com ✅ with dev key; service routes return 401 without/wrong secret and 200 for dedupe with correct secret; `SERVICE_SECRET` set in `.env.local` and dev deployment.
 - Remaining P3 exit check: `OPENROUTER_API_KEY` empty in `.env.local` blocks live AI extraction; run `pnpm dev:all`, sign in, submit 2 real URLs + 1 bad/ambiguous to finish manual verification.
 Files: `lib/research/*`, `lib/ai/*`, `lib/security/service-auth.ts`, `convex/{schema,research,ingestion,review,http,p3.test}.ts`, `inngest/functions/{ingest-opportunity,index}.ts`, `app/api/{inngest,opportunities/submit}/route.ts`, `components/opportunities/submit-url-dialog.tsx`, `components/review/review-queue.tsx`, `app/(app)/{opportunities,review}/page.tsx`, `tests/unit/*`, `.env.example`, `TODO.md`.
+
+### 2026-12-30 — Phase 4 plan locked (planning)
+- Founder supplied the original 12-screen adaptive onboarding blueprint + 6 visual references and directed a modern, clean UI ("not a font like a book in a cut room"), Sora chosen for display, warm Bone/Clay palette retained.
+- Locked full-scope Phase 4 plan at `docs/plans/phase-4-plan.md`: design foundation + adaptive app shell + onboarding gate; onboarding v2 schema/AI/storage + 12-screen flow; discovery; detail + evidence; applications; saved/dashboard/watch; landing; hardening. No scope cuts; deterministic fallbacks are resilience only.
+- TODO P4 expanded with the onboarding Full Vision checklist; decisions log updated. No product code changed in this planning entry.
 
 ---
 
