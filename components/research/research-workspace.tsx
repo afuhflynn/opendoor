@@ -102,14 +102,14 @@ function AuthenticatedWorkspace({ threadId }: { threadId?: string }) {
       </div>
 
       <Dialog open={mobileOpen} onOpenChange={setMobileOpen}>
-        <DialogContent className="h-[80dvh] grid-rows-[auto_1fr] gap-0 overflow-hidden bg-sidebar p-0">
+        <DialogContent className="h-[80dvh] w-[calc(100%-2rem)] min-w-0 grid-cols-[minmax(0,1fr)] grid-rows-[auto_minmax(0,1fr)] gap-0 overflow-hidden bg-sidebar p-0">
           <DialogHeader className="border-b border-border p-4">
             <DialogTitle>Your research</DialogTitle>
             <DialogDescription className="sr-only">
               Choose, rename, or delete a saved research conversation.
             </DialogDescription>
           </DialogHeader>
-          <div className="min-h-0">
+          <div className="min-h-0 min-w-0">
             <ThreadSidebar
               threads={threads}
               activeId={activeId ?? threadId}
