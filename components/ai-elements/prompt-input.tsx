@@ -44,7 +44,7 @@ export function PromptInput({
       <label htmlFor={id} className="sr-only">
         Ask Research Copilot
       </label>
-      <InputGroup className="rounded-xl bg-card dark:bg-card">
+      <InputGroup className="rounded-xl bg-card has-disabled:[&:not(:has([popover]_:disabled))]:bg-card has-disabled:[&:not(:has([popover]_:disabled))]:opacity-100 dark:bg-card dark:has-disabled:[&:not(:has([popover]_:disabled))]:bg-card">
         <InputGroupTextarea
           id={id}
           ref={textareaRef}
@@ -67,7 +67,7 @@ export function PromptInput({
           }}
         />
         <InputGroupAddon align="block-end" className="justify-between">
-          <span className="font-mono text-[11px] text-muted-foreground">
+          <span className="font-mono text-[11px] text-foreground/80">
             {value.length > MAX_CHAT_CHARS - 500
               ? `${value.length} / ${MAX_CHAT_CHARS}`
               : "Answers cite stored sources"}
