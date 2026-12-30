@@ -7,6 +7,7 @@ export const EVENT_NAMES = {
   opportunityPublished: "opendoor/opportunity.published",
   matchDropReady: "opendoor/match.drop.ready",
   watchRefresh: "opendoor/watch.refresh",
+  researchSearch: "opendoor/research.search",
 } as const;
 
 export const onboardingCompletedEventSchema = z.object({
