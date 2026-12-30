@@ -1,7 +1,12 @@
 import { createOpenRouter } from "@openrouter/ai-sdk-provider";
-import { generateObject } from "ai";
+import { generateObject, type LanguageModel } from "ai";
 import type { z } from "zod";
-import { type AiTask, modelChainFor, settingsFor } from "./models";
+import {
+  type AiTask,
+  modelChainFor,
+  paidEscalationAllowed,
+  settingsFor,
+} from "./models";
 
 /**
  * OpenRouter provider + free-first fallback chain (BUILD_PLAN §5.2).
@@ -100,4 +105,31 @@ export async function generateStructuredWithFallback<T>(options: {
     "all_models_failed",
     `All ${chain.length} free models failed for ${options.task}: ${reason}`,
   );
+}
+
+export type ChatModelCandidate = {
+  id: string;
+  provider: string;
+  model: LanguageModel;
+};
+
+/** Chat models in fallback order: at most an initial attempt and two retries. */
+export function getChatModels(task: "chat" | "title" = "chat") {
+  const chain = modelChainFor(task).filter(
+    (id) =>
+      paidEscalationAllowed() ||
+      id.endsWith(":free") ||
+      id === "openrouter/free",
+  );
+  if (isAiConfigured()) {
+    const router = getOpenRouterProvider();
+    return chain.slice(0, task === "title" ? 1 : 3).map(
+      (id): ChatModelCandidate => ({
+        id,
+        provider: "openrouter",
+        model: router.chat(id),
+      }),
+    );
+  }
+  return [];
 }
