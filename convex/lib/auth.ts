@@ -5,6 +5,16 @@ import { authComponent } from "../auth";
 type AuthCtx = QueryCtx | MutationCtx;
 
 export async function getCurrentUserId(ctx: AuthCtx): Promise<string | null> {
+  const userId = await resolveCurrentUserId(ctx);
+  if (!userId) return null;
+  const deletion = await ctx.db
+    .query("accountDeletions")
+    .withIndex("by_user", (q) => q.eq("userId", userId))
+    .first();
+  return deletion ? null : userId;
+}
+
+async function resolveCurrentUserId(ctx: AuthCtx): Promise<string | null> {
   // Test seam: convex-test provides identities via `withIdentity`, but cannot
   // run the Better Auth component. Production always verifies the session in
   // the Better Auth component.
