@@ -12,6 +12,7 @@ import {
   notificationMetadata,
   notificationType,
   opportunityFields,
+  opportunityUpdateFields,
   researchMessagePart,
   researchRole,
   verificationStatus,
@@ -79,6 +80,13 @@ const changedField = v.object({
   summary: v.string(),
 });
 
+export const deliveryStatus = v.union(
+  v.literal("pending"),
+  v.literal("sent"),
+  v.literal("skipped"),
+  v.literal("failed"),
+);
+
 export default defineSchema({
   profiles: defineTable({
     userId: v.string(),
@@ -126,6 +134,8 @@ export default defineSchema({
     nextCheckAt: v.optional(v.number()),
     checkIntervalHours: v.number(),
     verificationStatus,
+    lastCheckError: v.optional(v.string()),
+    watchLockUntil: v.optional(v.number()),
     firecrawlMonitorId: v.optional(v.string()),
   })
     .index("by_opportunity", ["opportunityId"])
@@ -140,6 +150,32 @@ export default defineSchema({
     changedFields: v.array(changedField),
     changeSummary: v.string(),
     notifiedAt: v.optional(v.number()),
+    classification: v.optional(
+      v.union(
+        v.literal("minor"),
+        v.literal("meaningful"),
+        v.literal("needs_review"),
+      ),
+    ),
+    reviewStatus: v.optional(
+      v.union(
+        v.literal("pending"),
+        v.literal("approved"),
+        v.literal("rejected"),
+      ),
+    ),
+    reviewReasons: v.optional(v.array(v.string())),
+    proposedChanges: v.optional(v.object(opportunityUpdateFields)),
+    sourceUrl: v.optional(v.string()),
+    previousContentHash: v.optional(v.string()),
+    previousOpportunityStatus: v.optional(
+      v.union(
+        v.literal("published"),
+        v.literal("needs_review"),
+        v.literal("closed"),
+        v.literal("archived"),
+      ),
+    ),
   })
     .index("by_opportunity_captured", ["opportunityId", "capturedAt"])
     .index("by_source_captured", ["sourceId", "capturedAt"]),
@@ -183,7 +219,8 @@ export default defineSchema({
   })
     .index("by_user_stage", ["userId", "stage"])
     .index("by_user_updated", ["userId", "updatedAt"])
-    .index("by_user_opportunity", ["userId", "opportunityId"]),
+    .index("by_user_opportunity", ["userId", "opportunityId"])
+    .index("by_opportunity", ["opportunityId"]),
 
   applicationTasks: defineTable({
     applicationId: v.id("applications"),
@@ -279,4 +316,118 @@ export default defineSchema({
     count: v.number(),
     updatedAt: v.number(),
   }).index("by_key_period", ["key", "period"]),
+  notificationDeliveries: defineTable({
+    userId: v.string(),
+    key: v.string(),
+    type: notificationType,
+    title: v.string(),
+    body: v.string(),
+    href: v.optional(v.string()),
+    metadata: v.optional(notificationMetadata),
+    items: v.optional(
+      v.array(
+        v.object({
+          title: v.string(),
+          detail: v.string(),
+          href: v.optional(v.string()),
+        }),
+      ),
+    ),
+    channels: v.optional(
+      v.array(
+        v.union(v.literal("in_app"), v.literal("email"), v.literal("telegram")),
+      ),
+    ),
+    recordedAt: v.optional(v.number()),
+    notificationId: v.optional(v.id("notifications")),
+    status: v.union(
+      v.literal("pending"),
+      v.literal("completed"),
+      v.literal("failed"),
+    ),
+    emailStatus: deliveryStatus,
+    telegramStatus: deliveryStatus,
+    attempts: v.number(),
+    nextAttemptAt: v.number(),
+    createdAt: v.number(),
+    updatedAt: v.number(),
+  })
+    .index("by_key", ["key"])
+    .index("by_user", ["userId"])
+    .index("by_status_next", ["status", "nextAttemptAt"]),
+
+  notificationChannels: defineTable({
+    userId: v.string(),
+    channel: v.literal("telegram"),
+    spaceId: v.string(),
+    senderId: v.string(),
+    handle: v.optional(v.string()),
+    linkedAt: v.number(),
+  })
+    .index("by_user", ["userId"])
+    .index("by_space", ["spaceId"]),
+
+  channelLinkCodes: defineTable({
+    userId: v.string(),
+    codeHash: v.string(),
+    requestedHandle: v.optional(v.string()),
+    expiresAt: v.number(),
+    createdAt: v.number(),
+  })
+    .index("by_user", ["userId"])
+    .index("by_code", ["codeHash"]),
+
+  matchDrops: defineTable({
+    userId: v.string(),
+    onboardingCompletedAt: v.number(),
+    deliveredAt: v.number(),
+    checked: v.number(),
+    matches: v.array(
+      v.object({
+        opportunityId: v.id("opportunities"),
+        slug: v.string(),
+        title: v.string(),
+        organization: v.string(),
+        deadlineAt: v.optional(v.number()),
+        score: v.number(),
+        reasons: v.array(v.string()),
+      }),
+    ),
+  }).index("by_user", ["userId"]),
+
+  userMemory: defineTable({
+    userId: v.string(),
+    status: v.union(
+      v.literal("pending"),
+      v.literal("synced"),
+      v.literal("degraded"),
+    ),
+    updatedAt: v.number(),
+    syncedAt: v.optional(v.number()),
+    lockUntil: v.optional(v.number()),
+    context: v.array(v.string()),
+  }).index("by_user", ["userId"]),
+
+  accountDeletions: defineTable({
+    userId: v.string(),
+    email: v.optional(v.string()),
+    status: v.union(v.literal("pending"), v.literal("completed")),
+    authDeleted: v.boolean(),
+    memoryDeleted: v.boolean(),
+    memoryRequired: v.optional(v.boolean()),
+    attempts: v.number(),
+    createdAt: v.number(),
+    updatedAt: v.number(),
+  })
+    .index("by_user", ["userId"])
+    .index("by_status", ["status"]),
+
+  workflowLimits: defineTable({
+    key: v.string(),
+    windowStart: v.number(),
+    count: v.number(),
+    userId: v.optional(v.string()),
+  })
+    .index("by_key", ["key"])
+    .index("by_user", ["userId"]),
 });
