@@ -1,6 +1,8 @@
 import { redirect } from "next/navigation";
 import { SignOutButton } from "@/components/auth/sign-out-button";
 import { MatchDropCard } from "@/components/dashboard/match-drop-card";
+import { MatchDropResults } from "@/components/notifications/match-drop-results";
+import { NotificationBell } from "@/components/notifications/notification-bell";
 import { api } from "@/convex/_generated/api";
 import { authServer } from "@/lib/auth-server";
 
@@ -38,7 +40,14 @@ export default async function DashboardPage() {
               place.
             </p>
           </div>
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-3">
+            <NotificationBell />
+            <a
+              href="/watch"
+              className="text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
+            >
+              Watch
+            </a>
             <a
               href="/profile"
               className="text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
@@ -73,6 +82,7 @@ export default async function DashboardPage() {
             </p>
           </div>
         </section>
+        <MatchDropResults />
       </div>
     </main>
   );
