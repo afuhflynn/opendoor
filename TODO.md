@@ -214,15 +214,15 @@
 
 **Goal:** A genuinely useful, cited, safe AI research experience — not a chatbot bolted on.
 
-- [ ] Install shadcn/ui AI Elements patterns needed (Message, MessageScroller, Bubble, Trace, PromptInput/InputGroup, InlineCitation)
-- [ ] `lib/ai/prompts.ts` (copilot system prompt: untrusted web data, cite sources, never invent deadlines/requirements)
-- [ ] `lib/ai/tools.ts`: `searchOpportunities`, `getOpportunity`, `checkMyEligibility`, `listUpcomingDeadlines`, `webResearch` (queued)
-- [ ] Side-effect tools with approval: `saveOpportunity`, `createApplication`, `addApplicationTask`
-- [ ] `app/api/chat/route.ts`: auth → Arcjet `chatAj.protect` (shield, bot, tokenBucket, prompt injection) → persist user msg → context assembly (profile, assessments, Supermemory if available) → `streamText` + tools + `toUIMessageStreamResponse`
-- [ ] Persist assistant `UIMessage` on finish → Convex `researchMessages`; thread title generation (first message or AI short title)
-- [ ] `/research` + `/research/[threadId]`: `useChat`, thread sidebar (new/rename/delete), suggested prompt chips, streaming markdown, tool trace, inline citations, approval cards
-- [ ] Error states: rate limit (429), prompt injection (400), model unavailable (graceful retry / fallback message), offline
-- [ ] Suggested prompt defaults: "Fully funded tech fellowships open to Cameroonians", "What closes in the next 14 days?", "What am I missing for this scholarship?"
+- [x] Install shadcn/ui AI Elements patterns needed (Message, MessageScroller, Bubble, Trace, PromptInput/InputGroup, InlineCitation)
+- [x] `lib/ai/prompts.ts` (copilot system prompt: untrusted web data, cite sources, never invent deadlines/requirements)
+- [x] `lib/ai/tools.ts`: `searchOpportunities`, `getOpportunity`, `checkMyEligibility`, `listUpcomingDeadlines`, `webResearch` (queued)
+- [x] Side-effect tools with approval: `saveOpportunity`, `createApplication`, `addApplicationTask`
+- [x] `app/api/chat/route.ts`: auth → Arcjet `chatAj.protect` (shield, bot, tokenBucket, prompt injection) → persist user msg → context assembly (profile, assessments, Supermemory if available) → `streamText` + tools + `toUIMessageStreamResponse`
+- [x] Persist assistant `UIMessage` on finish → Convex `researchMessages`; thread title generation (first message or AI short title)
+- [x] `/research` + `/research/[threadId]`: `useChat`, thread sidebar (new/rename/delete), suggested prompt chips, streaming markdown, tool trace, inline citations, approval cards
+- [x] Error states: rate limit (429), prompt injection (400), model unavailable (graceful retry / fallback message), offline
+- [x] Suggested prompt defaults: "Fully funded tech fellowships open to Cameroonians", "What closes in the next 14 days?", "What am I missing for this scholarship?"
 - [ ] Manual test: answer contains only real catalogue records/sources; save action requires approval and updates UI live
 - [ ] Optional: `deep-research` Inngest function behind `RESEARCH_AGENT_ENABLED` + Firecrawl Agent API
 
