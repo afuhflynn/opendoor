@@ -7,6 +7,7 @@ export const PROTECTED_PREFIXES = [
   "/research",
   "/profile",
   "/settings",
+  "/notifications",
   "/review",
 ] as const;
 
