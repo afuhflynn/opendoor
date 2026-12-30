@@ -5,6 +5,7 @@ import {
   evaluateEligibility,
 } from "../../lib/eligibility/engine";
 import { scoreRelevance } from "../../lib/eligibility/ranking";
+import { applyMemoryToRelevance } from "../../lib/memory/ranking";
 import type { Doc, Id } from "../_generated/dataModel";
 import type { MutationCtx } from "../_generated/server";
 
@@ -51,6 +52,20 @@ export async function upsertAssessment(
     )
     .unique();
   const data = buildAssessment(profile, opportunity, now);
+  const memory = await ctx.db
+    .query("userMemory")
+    .withIndex("by_user", (q) => q.eq("userId", userId))
+    .first();
+  if (memory && memory.context.length > 0 && process.env.SUPERMEMORY_API_KEY) {
+    const relevance = applyMemoryToRelevance(
+      data.relevanceScore,
+      data.relevanceReasons,
+      opportunity,
+      memory.context,
+    );
+    data.relevanceScore = relevance.score;
+    data.relevanceReasons = relevance.reasons;
+  }
   if (existing) {
     await ctx.db.patch(existing._id, data);
     return existing._id;
