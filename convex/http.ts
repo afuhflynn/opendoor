@@ -185,4 +185,25 @@ http.route({
   }),
 });
 
+http.route({
+  path: "/service/copilot/web-search",
+  method: "POST",
+  handler: serviceRoute(async (ctx, body) => {
+    const status = requireString(body, "status");
+    if (status !== "running" && status !== "completed" && status !== "failed") {
+      throw new Error("Invalid search status.");
+    }
+    const urls = Array.isArray(body.urls)
+      ? body.urls.filter((url): url is string => typeof url === "string")
+      : [];
+    const error = optionalString(body, "error");
+    return await ctx.runMutation(internal.copilot.addWebSearchResults, {
+      searchId: requireString(body, "searchId") as Id<"copilotWebSearches">,
+      status,
+      urls: urls.slice(0, 3),
+      ...(error ? { error } : {}),
+    });
+  }),
+});
+
 export default http;
