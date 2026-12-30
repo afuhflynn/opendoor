@@ -13,7 +13,13 @@ export function Confirmation({
   disabled,
 }: {
   title: string;
-  state: "requested" | "approved" | "denied" | "done" | "error";
+  state:
+    | "requested"
+    | "approved"
+    | "awaiting-decisions"
+    | "denied"
+    | "done"
+    | "error";
   children?: ReactNode;
   onApprove?: () => void;
   onDeny?: () => void;
@@ -69,9 +75,11 @@ export function Confirmation({
               ? "Declined — nothing was changed"
               : state === "error"
                 ? "Could not complete this action"
-                : state === "approved"
-                  ? "Approved — applying change"
-                  : "No longer available"}
+                : state === "awaiting-decisions"
+                  ? "Approved — waiting for your other decisions. Nothing has been applied yet."
+                  : state === "approved"
+                    ? "Approved — applying change"
+                    : "No longer available"}
         </output>
       )}
     </section>
