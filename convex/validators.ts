@@ -319,6 +319,8 @@ export const researchMessagePart = v.object({
   state: v.optional(v.string()),
   inputJson: v.optional(v.string()),
   outputJson: v.optional(v.string()),
+  // Full UIMessage part, preserving citations and tool approval state.
+  partJson: v.optional(v.string()),
 });
 
 export const ingestionJobKind = v.union(
