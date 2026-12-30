@@ -136,6 +136,10 @@ export function OnboardingWizard() {
   const router = useRouter();
   // completion goes through API route so we can emit Inngest follow-up server-side
   const savedDraft = useQuery(api.profiles.getMyDraft, {});
+  const publishedOpportunityCount = useQuery(
+    api.opportunities.countPublished,
+    {},
+  );
   const saveDraft = useMutation(api.profiles.saveDraft);
   const [stepIndex, setStepIndex] = useState(0);
   const [draft, setDraft] = useState<ProfileDraft>(DEFAULTS);
@@ -271,6 +275,11 @@ export function OnboardingWizard() {
             We’ll evaluate your profile against published opportunities, prepare
             eligibility receipts, and watch sources for changes.
           </CardDescription>
+          <p className="font-mono text-xs uppercase tracking-[0.16em] text-muted-foreground">
+            {publishedOpportunityCount === undefined
+              ? "Loading live index…"
+              : `${publishedOpportunityCount} published opportunities in the index`}
+          </p>
         </CardHeader>
         <CardContent className="space-y-6">
           <div className="grid gap-4 md:grid-cols-3">

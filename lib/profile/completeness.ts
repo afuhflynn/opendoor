@@ -1,6 +1,17 @@
-import type { ProfileDraft } from "@/lib/contracts/profile";
+type CompletenessInput = {
+  displayName?: string;
+  countryOfResidence?: string;
+  nationality?: string;
+  fieldOfStudy?: string;
+  careerGoals?: string;
+  skills?: string[];
+  interests?: string[];
+  preferredCategories?: string[];
+  preferredFunding?: string[];
+  preferredLocations?: string[];
+};
 
-export function calculateProfileCompleteness(d: Partial<ProfileDraft>) {
+export function calculateProfileCompleteness(d: CompletenessInput) {
   const checks = [
     (d.displayName ?? "").trim().length >= 2,
     (d.countryOfResidence ?? "").trim().length >= 2,

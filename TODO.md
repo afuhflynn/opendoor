@@ -2,7 +2,7 @@
 
 > Companion to [`BUILD_PLAN.md`](./BUILD_PLAN.md). Check items off as they land.
 > **Target submit:** Jan 3, 2027 · **Hard cutoff:** Jan 4, 2027, 08:59 WAT (07:59 UTC)
-> **Last updated:** 2026-12-30 (P1 polish landed: draft autosave, curated pickers, dismissible match-drop, profile tests; live smoke pending)
+> **Last updated:** 2026-12-30 (P2 landed: full schema, shared contracts, deterministic eligibility engine + ranking, Convex domain functions, rate limiter, seed + convex-test coverage; P1 live index count wired)
 
 ## Status snapshot
 
@@ -10,7 +10,7 @@
 | --- | --- | --- | --- |
 | P0 — Foundation & guardrails | Dec 29 | Done | Dev boots, build passes, proxy + headers tested, providers wired |
 | P1 — Auth, onboarding & 24h promise | Dec 29–30 | In progress (live smoke pending) | Sign up → onboarding → handoff screen works |
-| P2 — Data model, contracts & eligibility | Dec 30 | Not started | Schema + engine tests + seed + assessments |
+| P2 — Data model, contracts & eligibility | Dec 30 | Done | Schema + engine tests + seed + assessments |
 | P3 — Firecrawl + Inngest ingestion | Dec 30–31 | Not started | Real URL → published opportunity with evidence |
 | P4 — Core product UX | Dec 31–Jan 1 | Not started | Browse → detail → save → apply journey complete |
 | P5 — AI copilot + AI Elements | Jan 1 | Not started | Streamed cited chat with tools + approval |
@@ -111,28 +111,28 @@
 **Goal:** The database and deterministic intelligence that everything else depends on.
 
 ### Schema & functions
-- [ ] Full `convex/schema.ts`: profiles, opportunities, opportunitySources, opportunitySnapshots, eligibilityAssessments, savedOpportunities, applications, applicationTasks, notifications, notificationPreferences, researchThreads, researchMessages, ingestionJobs, aiRuns
-- [ ] Indexes per plan §8; search index on opportunities with filters
-- [ ] Shared Zod contracts in `lib/contracts/`: profile, opportunity, eligibility, application, notification, research, events, ai
-- [ ] Convex functions: opportunities (list/search/getBySlug/create/update/status), saved (toggle/watch), applications (create/updateStage/notes), applicationTasks (CRUD), notifications (list/markRead)
-- [ ] Ownership + auth tests for user-scoped functions (`convex-test`)
-- [ ] Rate limiter wired for sensitive mutations
+- [x] Full `convex/schema.ts`: profiles, opportunities, opportunitySources, opportunitySnapshots, eligibilityAssessments, savedOpportunities, applications, applicationTasks, notifications, notificationPreferences, researchThreads, researchMessages, ingestionJobs, aiRuns (optional `serviceJobs` skipped; prefer Inngest scheduling)
+- [x] Indexes per plan §8; search index on opportunities with scalar filters `category`, `status`, `fundingType`, `locationScope` (`workMode` post-filtered because it is an array)
+- [x] Shared Zod contracts in `lib/contracts/`: profile, opportunity, eligibility, application, notification, research, events, ai
+- [x] Convex functions: opportunities (list/search/getBySlug/create/update/status/count), saved (toggle/watch/note), applications (create/updateStage/notes + task CRUD), notifications (list/unread/markRead/markAllRead/preferences)
+- [x] Ownership + auth tests for user-scoped functions (`convex-test` in `convex/p2.test.ts`)
+- [x] Rate limiter wired for sensitive mutations (`@convex-dev/rate-limiter` component; saved/application/task/assessment limits)
 
 ### Eligibility engine
-- [ ] `lib/eligibility/normalize.ts`: country, education level, category, funding, date normalization
-- [ ] `lib/eligibility/engine.ts`: Stage 1 hard criteria → eligible / potentially_eligible / not_eligible + checks + missingInfo
-- [ ] `lib/eligibility/ranking.ts`: Stage 2 deterministic relevance score + reasons
-- [ ] Unit tests: nationality list/all/unknown, age at deadline, education mismatch, field mismatch, missing data → potentially eligible, fail wins over high relevance
-- [ ] `convex/eligibility.ts` action/mutation to assess opportunity for user + recompute on profile update
-- [ ] Batch assessment on opportunity publish (service endpoint/mutation)
+- [x] `lib/eligibility/normalize.ts`: country, education level, category, funding, date normalization
+- [x] `lib/eligibility/engine.ts`: Stage 1 hard criteria → eligible / potentially_eligible / not_eligible + checks + missingInfo
+- [x] `lib/eligibility/ranking.ts`: Stage 2 deterministic relevance score + reasons
+- [x] Unit tests: nationality list/all/unknown, age at deadline, education mismatch, field mismatch, missing data → potentially eligible, fail wins over high relevance (`tests/unit/eligibility.test.ts`)
+- [x] `convex/eligibility.ts` query/mutation to assess opportunity for user + recompute on profile upsert/onboarding completion
+- [x] Batch assessment on opportunity publish/update (internal mutation + service helpers; UI-triggered recompute also rate-limited)
 
 ### Seed
-- [ ] `convex/seed.ts` idempotent seed mutation with 12–20 realistic opportunities (Cameroon / Africa / global mix)
-- [ ] Verify real source URLs via Firecrawl where network allows; otherwise label `isDemo` clearly
-- [ ] Seed demo profile + saved/application/task examples for screenshots/demo
-- [ ] Search + filter queries return expected results on seed data
+- [x] `convex/seed.ts` idempotent internal seed mutation with 16 opportunities (Cameroon / Africa / global mix)
+- [x] Source URLs recorded as official-looking public links; all records labeled `isDemo: true` + `verificationStatus: "unverified"` until Firecrawl verification in P3
+- [x] Seed demo profile + saved/application/task/notification examples for screenshots/demo (`demoUserId` defaults to `seed-demo-user`)
+- [x] Search + filter queries return expected results on seed data (covered in `convex/p2.test.ts`)
 
-**P2 exit check:** `pnpm test` green for engine; seeded data visible in Convex dashboard; assessments populated for demo user.
+**P2 exit check:** `pnpm test` green for engine; seeded data visible in Convex dashboard; assessments populated for demo user. (Done: `pnpm test` 38 tests green; `npx convex run seed:seedDemoData '{}'` seeded 16 opportunities, 3 saved, 1 application, 3 tasks, 16 assessments on dev deployment.)
 
 ---
 
@@ -367,6 +367,15 @@ Append newest at the bottom. Format: `### YYYY-MM-DD — Phase X` + 2–5 factua
 - MatchDropCard now dismissible in ready state (localStorage keyed by drop timestamp); shared `formatTimeRemaining` + `calculateProfileCompleteness`.
 - Added `tests/unit/profile.test.ts` (contracts, step schemas, completeness, time formatting). Validation: `pnpm typecheck` ✅, `pnpm test` ✅ (12 tests), `pnpm lint` ✅, `pnpm build` ✅.
 - Files: `convex/schema.ts`, `convex/profiles.ts`, `components/onboarding/onboarding-wizard.tsx`, `components/profile/tag-picker.tsx`, `components/profile/profile-editor.tsx`, `components/dashboard/match-drop-card.tsx`, `lib/contracts/options.ts`, `lib/profile/completeness.ts`, `lib/time.ts`, `tests/unit/profile.test.ts`, `TODO.md`.
+
+### 2026-12-30 — P2 data model, contracts & eligibility engine
+- Expanded `convex/schema.ts` to all plan §8 tables (profiles, opportunities, opportunitySources, opportunitySnapshots, eligibilityAssessments, savedOpportunities, applications, applicationTasks, notifications, notificationPreferences, researchThreads, researchMessages, ingestionJobs, aiRuns) with indexes + `search_title`; shared validators in `convex/validators.ts`.
+- Added shared Zod contracts for opportunities, eligibility, applications, notifications, research/ingestion, events, and AI extraction; wired `@convex-dev/rate-limiter` component + limits for saved/application/task/assessment writes.
+- Built deterministic eligibility engine (`lib/eligibility/normalize.ts`, `engine.ts`, `ranking.ts`): nationality list/all/unknown, age at deadline, education (`or above`), field/STEM matching, graduation/experience, deadlines, generic restrictions, missing-info handling, fail-wins aggregation, and explained 0–100 relevance score independent of eligibility.
+- Added Convex functions: `convex/opportunities.ts` (list/search/getBySlug/countPublished/create/update/setStatus), `convex/saved.ts`, `convex/applications.ts` (applications + tasks), `convex/notifications.ts`, `convex/eligibility.ts`; `convex/lib/auth.ts` test seam for `convex-test`; `convex/lib/assessments.ts` upserts assessments and recomputes on profile save/onboarding and opportunity publish/update.
+- Added idempotent internal seed (`convex/seed.ts`) with 16 labeled demo opportunities + demo profile/saved/application/tasks/notification; seeded dev deployment via `npx convex run seed:seedDemoData '{}'` (16 assessments populated). Added live published-index count to onboarding handoff.
+- Validation: `pnpm typecheck` ✅, `pnpm lint` ✅, `pnpm test` ✅ (38 tests across 4 files: profile, security, eligibility engine/ranking, convex-test auth/ownership/seed), `pnpm build` ✅.
+- Files: `convex/schema.ts`, `convex/validators.ts`, `convex/opportunities.ts`, `convex/saved.ts`, `convex/applications.ts`, `convex/notifications.ts`, `convex/eligibility.ts`, `convex/seed.ts`, `convex/profiles.ts`, `convex/lib/auth.ts`, `convex/lib/rateLimit.ts`, `convex/lib/assessments.ts`, `convex/convex.config.ts`, `convex/p2.test.ts`, `lib/contracts/*`, `lib/eligibility/*`, `lib/profile/completeness.ts`, `components/onboarding/onboarding-wizard.tsx`, `tests/unit/eligibility.test.ts`, `vitest.config.mts`, `TODO.md`.
 
 ---
 

@@ -1,6 +1,8 @@
-import { ConvexError, v } from "convex/values";
+import { v } from "convex/values";
+import type { Id } from "./_generated/dataModel";
 import { mutation, query } from "./_generated/server";
-import { authComponent } from "./auth";
+import { recomputeAssessmentsForUser } from "./lib/assessments";
+import { getCurrentUserId, requireCurrentUserId } from "./lib/auth";
 import { profileDraftFields } from "./schema";
 
 const educationLevel = v.union(
@@ -109,9 +111,8 @@ export const getMine = query({
   args: {},
   returns: v.union(profileDoc, v.null()),
   handler: async (ctx) => {
-    const user = await authComponent.safeGetAuthUser(ctx);
-    if (!user) return null;
-    const userId = String(user._id);
+    const userId = await getCurrentUserId(ctx);
+    if (!userId) return null;
     const profile = await ctx.db
       .query("profiles")
       .withIndex("by_user", (q) => q.eq("userId", userId))
@@ -124,14 +125,7 @@ export const upsert = mutation({
   args: profileFields,
   returns: v.id("profiles"),
   handler: async (ctx, args) => {
-    const user = await authComponent.safeGetAuthUser(ctx);
-    if (!user) {
-      throw new ConvexError({
-        code: "NOT_AUTHENTICATED",
-        message: "Authentication required.",
-      });
-    }
-    const userId = String(user._id);
+    const userId = await requireCurrentUserId(ctx);
     const now = Date.now();
     const data = normalizeProfileInput(args);
     const existing = await ctx.db
@@ -139,17 +133,21 @@ export const upsert = mutation({
       .withIndex("by_user", (q) => q.eq("userId", userId))
       .unique();
 
+    let profileId: Id<"profiles">;
     if (existing) {
       await ctx.db.patch(existing._id, { ...data, updatedAt: now });
-      return existing._id;
+      profileId = existing._id;
+    } else {
+      profileId = await ctx.db.insert("profiles", {
+        userId,
+        ...data,
+        createdAt: now,
+        updatedAt: now,
+      });
     }
 
-    return await ctx.db.insert("profiles", {
-      userId,
-      ...data,
-      createdAt: now,
-      updatedAt: now,
-    });
+    await recomputeAssessmentsForUser(ctx, userId, now);
+    return profileId;
   },
 });
 
@@ -160,14 +158,7 @@ export const completeOnboarding = mutation({
     firstMatchDropAt: v.number(),
   }),
   handler: async (ctx, args) => {
-    const user = await authComponent.safeGetAuthUser(ctx);
-    if (!user) {
-      throw new ConvexError({
-        code: "NOT_AUTHENTICATED",
-        message: "Authentication required.",
-      });
-    }
-    const userId = String(user._id);
+    const userId = await requireCurrentUserId(ctx);
     const now = Date.now();
     const data = normalizeProfileInput(args);
     const existing = await ctx.db
@@ -179,6 +170,7 @@ export const completeOnboarding = mutation({
       existing?.firstMatchDropAt ?? now + 24 * 60 * 60 * 1000;
     const onboardingCompletedAt = existing?.onboardingCompletedAt ?? now;
 
+    let profileId: Id<"profiles">;
     if (existing) {
       await ctx.db.patch(existing._id, {
         ...data,
@@ -186,8 +178,9 @@ export const completeOnboarding = mutation({
         firstMatchDropAt,
         updatedAt: now,
       });
+      profileId = existing._id;
     } else {
-      const profileId = await ctx.db.insert("profiles", {
+      profileId = await ctx.db.insert("profiles", {
         userId,
         ...data,
         onboardingCompletedAt,
@@ -195,14 +188,6 @@ export const completeOnboarding = mutation({
         createdAt: now,
         updatedAt: now,
       });
-
-      const existingDraft = await ctx.db
-        .query("profileDrafts")
-        .withIndex("by_user", (q) => q.eq("userId", userId))
-        .unique();
-      if (existingDraft) await ctx.db.delete(existingDraft._id);
-
-      return { profileId, firstMatchDropAt };
     }
 
     const existingDraft = await ctx.db
@@ -211,7 +196,8 @@ export const completeOnboarding = mutation({
       .unique();
     if (existingDraft) await ctx.db.delete(existingDraft._id);
 
-    return { profileId: existing._id, firstMatchDropAt };
+    await recomputeAssessmentsForUser(ctx, userId, now);
+    return { profileId, firstMatchDropAt };
   },
 });
 
@@ -219,9 +205,8 @@ export const getMyDraft = query({
   args: {},
   returns: v.union(v.object(profileDraftFields), v.null()),
   handler: async (ctx) => {
-    const user = await authComponent.safeGetAuthUser(ctx);
-    if (!user) return null;
-    const userId = String(user._id);
+    const userId = await getCurrentUserId(ctx);
+    if (!userId) return null;
     const draft = await ctx.db
       .query("profileDrafts")
       .withIndex("by_user", (q) => q.eq("userId", userId))
@@ -236,14 +221,7 @@ export const saveDraft = mutation({
   },
   returns: v.null(),
   handler: async (ctx, args) => {
-    const user = await authComponent.safeGetAuthUser(ctx);
-    if (!user) {
-      throw new ConvexError({
-        code: "NOT_AUTHENTICATED",
-        message: "Authentication required.",
-      });
-    }
-    const userId = String(user._id);
+    const userId = await requireCurrentUserId(ctx);
     const now = Date.now();
     const existing = await ctx.db
       .query("profileDrafts")
@@ -267,14 +245,7 @@ export const clearMyDraft = mutation({
   args: {},
   returns: v.null(),
   handler: async (ctx) => {
-    const user = await authComponent.safeGetAuthUser(ctx);
-    if (!user) {
-      throw new ConvexError({
-        code: "NOT_AUTHENTICATED",
-        message: "Authentication required.",
-      });
-    }
-    const userId = String(user._id);
+    const userId = await requireCurrentUserId(ctx);
     const existing = await ctx.db
       .query("profileDrafts")
       .withIndex("by_user", (q) => q.eq("userId", userId))
