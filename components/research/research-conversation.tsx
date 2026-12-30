@@ -512,6 +512,10 @@ function Conversation({
                             <ResearchApproval
                               key={String(part.toolCallId ?? key)}
                               part={part}
+                              waitingForDecisions={message.parts.some(
+                                (item) =>
+                                  record(item).state === "approval-requested",
+                              )}
                               disabled={busy || !online}
                               onDecide={isLast ? decide : undefined}
                             />
@@ -718,7 +722,7 @@ function Conversation({
               return (
                 <li key={citation.id} className="border-b border-border pb-3">
                   <div className="flex gap-2">
-                    <span className="font-mono text-xs text-primary">
+                    <span className="font-mono text-xs text-[#96391f] dark:text-primary">
                       {citation.id.slice(1).padStart(2, "0")}
                     </span>
                     <div className="min-w-0">
