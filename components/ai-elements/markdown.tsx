@@ -162,9 +162,9 @@ export function Markdown({
       blocks.push(
         <div
           key={key}
-          className="overflow-x-auto rounded-lg border border-border"
+          className="max-w-full overflow-x-auto rounded-lg border border-border"
         >
-          <table className="w-full border-collapse text-left text-sm">
+          <table className="w-full border-collapse text-left text-sm [hyphens:manual] [overflow-wrap:normal] [word-break:normal]">
             <thead className="bg-muted">
               <tr>
                 {header.map((cell, c) => (
