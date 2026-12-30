@@ -20,7 +20,7 @@
   --accent-foreground: #131715;
   --destructive: #9b2c2c;
   --destructive-foreground: #fff8f2;
-  --border: #d8d2c4;
+  --border: #ddd6c6;
   --input: #d8d2c4;
   --ring: #c44b2b;
   --chart-1: #c44b2b;
@@ -28,14 +28,14 @@
   --chart-3: #2e6b4f;
   --chart-4: #a96a16;
   --chart-5: #6b7280;
-  --radius: 0.625rem;
+  --radius: 0.75rem;
   --sidebar: #efe9dd;
   --sidebar-foreground: #131715;
   --sidebar-primary: #c44b2b;
   --sidebar-primary-foreground: #fff8f2;
   --sidebar-accent: #e6dfd0;
   --sidebar-accent-foreground: #131715;
-  --sidebar-border: #d8d2c4;
+  --sidebar-border: #ddd6c6;
   --sidebar-ring: #c44b2b;
 
   /* OpenDoor semantic tokens */
@@ -54,7 +54,7 @@
   --foreground: #f1ede4;
   --card: #161b18;
   --card-foreground: #f1ede4;
-  --popover: #161b18;
+  --popover: #181e1a;
   --popover-foreground: #f1ede4;
   --primary: #d86a4d;
   --primary-foreground: #1a0f0c;
@@ -147,19 +147,67 @@
   * {
     @apply border-border outline-ring/50;
   }
+  html {
+    scroll-behavior: smooth;
+  }
   body {
     @apply bg-background text-foreground font-sans antialiased;
+    text-rendering: optimizeLegibility;
+  }
+  ::selection {
+    background: color-mix(in oklab, var(--primary) 28%, transparent);
   }
   h1,
   h2,
   h3,
   .font-display {
     font-family:
-      var(--font-display), var(--font-geist-sans), ui-serif, Georgia, serif;
+      var(--font-display), var(--font-geist-sans), ui-sans-serif, system-ui,
+      sans-serif;
+    letter-spacing: -0.02em;
+  }
+  /* Slim, warm scrollbars for scroll regions */
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: color-mix(in oklab, var(--border) 90%, transparent)
+      transparent;
   }
 }
 
-/* Subtle paper grain for editorial feel */
+@layer components {
+  /* Elevation used by floating sidebar, cards, popovers */
+  .shadow-soft {
+    box-shadow:
+      0 1px 2px rgb(19 23 21 / 0.05),
+      0 12px 32px -18px rgb(19 23 21 / 0.28);
+  }
+  .shadow-float {
+    box-shadow:
+      0 2px 8px rgb(19 23 21 / 0.06),
+      0 28px 64px -28px rgb(19 23 21 / 0.42);
+  }
+  .dark .shadow-soft {
+    box-shadow:
+      0 1px 2px rgb(0 0 0 / 0.4),
+      0 18px 44px -22px rgb(0 0 0 / 0.85);
+  }
+  .dark .shadow-float {
+    box-shadow:
+      0 2px 10px rgb(0 0 0 / 0.55),
+      0 30px 70px -28px rgb(0 0 0 / 0.9);
+  }
+}
+
+/* Hide scrollbars on horizontal chip rows / command lists */
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* Subtle paper grain for editorial warmth */
 .paper-grain {
   background-image:
     radial-gradient(rgba(19, 23, 21, 0.025) 0.5px, transparent 0.5px),
@@ -167,11 +215,26 @@
   background-position:
     0 0,
     12px 12px;
-  background-size: 24px 24px;
+  background-size:
+    24px 24px,
+    24px 24px;
 }
 
 .dark .paper-grain {
   background-image:
     radial-gradient(rgba(241, 237, 228, 0.03) 0.5px, transparent 0.5px),
     radial-gradient(rgba(241, 237, 228, 0.02) 0.5px, transparent 0.5px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }

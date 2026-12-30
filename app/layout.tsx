@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Fraunces, Geist, Geist_Mono } from "next/font/google";
+import { Geist, Geist_Mono, Sora } from "next/font/google";
 import { Suspense } from "react";
 import "./globals.css";
 import { AppProviders } from "@/components/providers/app-providers";
@@ -15,19 +15,19 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
-const fraunces = Fraunces({
+const sora = Sora({
   variable: "--font-display",
   subsets: ["latin"],
-  axes: ["SOFT", "WONK", "opsz"],
+  display: "swap",
 });
 
 export const metadata: Metadata = {
   title: {
-    default: "OpenDoor",
-    template: "%s | OpenDoor",
+    default: "OpenDoor — Opportunities actually open to you",
+    template: "%s · OpenDoor",
   },
   description:
-    "Opportunity research and application intelligence for African students, graduates, and builders.",
+    "OpenDoor discovers scholarships, fellowships, grants and roles for African students and builders, explains eligibility with evidence from the source, and helps you act before the deadline.",
 };
 
 async function AuthenticatedProviders({
@@ -50,7 +50,7 @@ export default function RootLayout({
   return (
     <html lang="en" suppressHydrationWarning>
       <body
-        className={`${geistSans.variable} ${geistMono.variable} ${fraunces.variable} min-h-screen bg-background font-sans text-foreground antialiased`}
+        className={`${geistSans.variable} ${geistMono.variable} ${sora.variable} min-h-screen bg-background font-sans text-foreground antialiased`}
       >
         <Suspense fallback={<div className="min-h-screen bg-background" />}>
           <AuthenticatedProviders>{children}</AuthenticatedProviders>
