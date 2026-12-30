@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import { Fraunces, Geist, Geist_Mono } from "next/font/google";
+import { Suspense } from "react";
 import "./globals.css";
 import { AppProviders } from "@/components/providers/app-providers";
+import { authServer } from "@/lib/auth-server";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -16,7 +18,7 @@ const geistMono = Geist_Mono({
 const fraunces = Fraunces({
   variable: "--font-display",
   subsets: ["latin"],
-  display: "swap",
+  axes: ["SOFT", "WONK", "opsz"],
 });
 
 export const metadata: Metadata = {
@@ -25,8 +27,20 @@ export const metadata: Metadata = {
     template: "%s | OpenDoor",
   },
   description:
-    "Find opportunities that fit. Know why. Never miss a deadline. OpenDoor helps African students and builders discover vetted opportunities with evidence-backed eligibility.",
+    "Opportunity research and application intelligence for African students, graduates, and builders.",
 };
+
+async function AuthenticatedProviders({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
+  const initialToken = authServer
+    ? await authServer.getToken().catch(() => null)
+    : null;
+
+  return <AppProviders initialToken={initialToken}>{children}</AppProviders>;
+}
 
 export default function RootLayout({
   children,
@@ -36,9 +50,11 @@ export default function RootLayout({
   return (
     <html lang="en" suppressHydrationWarning>
       <body
-        className={`${geistSans.variable} ${geistMono.variable} ${fraunces.variable} antialiased`}
+        className={`${geistSans.variable} ${geistMono.variable} ${fraunces.variable} min-h-screen bg-background font-sans text-foreground antialiased`}
       >
-        <AppProviders>{children}</AppProviders>
+        <Suspense fallback={<div className="min-h-screen bg-background" />}>
+          <AuthenticatedProviders>{children}</AuthenticatedProviders>
+        </Suspense>
       </body>
     </html>
   );

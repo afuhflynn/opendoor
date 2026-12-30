@@ -2,14 +2,14 @@
 
 > Companion to [`BUILD_PLAN.md`](./BUILD_PLAN.md). Check items off as they land.
 > **Target submit:** Jan 3, 2027 · **Hard cutoff:** Jan 4, 2027, 08:59 WAT (07:59 UTC)
-> **Last updated:** 2026-12-29 (P0 foundation scaffold + mprocs landed)
+> **Last updated:** 2026-12-30 (P1 polish landed: draft autosave, curated pickers, dismissible match-drop, profile tests; live smoke pending)
 
 ## Status snapshot
 
 | Phase | Window (WAT) | Status | Exit criteria |
 | --- | --- | --- | --- |
-| P0 — Foundation & guardrails | Dec 29 | In progress | Dev boots, build passes, proxy + headers tested, providers wired |
-| P1 — Auth, onboarding & 24h promise | Dec 29–30 | Not started | Sign up → onboarding → handoff screen works |
+| P0 — Foundation & guardrails | Dec 29 | Done | Dev boots, build passes, proxy + headers tested, providers wired |
+| P1 — Auth, onboarding & 24h promise | Dec 29–30 | In progress (live smoke pending) | Sign up → onboarding → handoff screen works |
 | P2 — Data model, contracts & eligibility | Dec 30 | Not started | Schema + engine tests + seed + assessments |
 | P3 — Firecrawl + Inngest ingestion | Dec 30–31 | Not started | Real URL → published opportunity with evidence |
 | P4 — Core product UX | Dec 31–Jan 1 | Not started | Browse → detail → save → apply journey complete |
@@ -37,9 +37,9 @@
 - [x] Confirm `pnpm lint` + `pnpm exec tsc --noEmit` pass
 
 ### Convex foundation
-- [~] `npx convex dev` initialized (blocked this session: CLI requires interactive Convex login; run `pnpm convex:dev` locally to complete)
-- [~] `convex/schema.ts` skeleton + `convex/convex.config.ts` registering Better Auth component (scaffolded; generated types pending Convex dev)
-- [~] `convex/auth.config.ts` + `convex/auth.ts` (Better Auth component setup scaffolded; verify against installed package during first Convex run)
+- [x] `npx convex dev` initialized against dev deployment (`silent-gazelle-129`); generated types current
+- [x] `convex/schema.ts` + `convex/convex.config.ts` registering Better Auth component (profiles + profileDrafts tables deployed)
+- [x] `convex/auth.config.ts` + `convex/auth.ts` (Better Auth component setup verified against dev deployment)
 - [x] Convex provider setup in `components/providers/convex-client-provider.tsx` (safe fallback when `NEXT_PUBLIC_CONVEX_URL` is missing)
 - [x] `convex/lib/authz.ts` helpers (require identity, ownership patterns)
 
@@ -77,30 +77,30 @@
 **Goal:** A new user can create an account, complete onboarding, and immediately understand they should return in 24 hours.
 
 ### Auth (Better Auth + Convex)
-- [ ] Better Auth config (email/password, email verification, password reset) with `@convex-dev/better-auth`
-- [ ] `app/api/auth/[...all]/route.ts` proxied to Convex handler; POST wrapped with Arcjet `authAj`
-- [ ] Auth pages: `/sign-in`, `/sign-up`, `/forgot-password`, `/reset-password`, `/verify-email` with editorial split layout
-- [ ] Email callbacks wired through `lib/notifications/email.ts` (Resend) with branded templates
-- [ ] Sign-out + session handling in user menu; redirect `next` param respected
-- [ ] Auth guards verified: protected route without cookie → `/sign-in?next=…`; Convex queries reject unauth users
+- [x] Better Auth config (email/password, email verification, password reset) with `@convex-dev/better-auth` (Resend-backed verify/reset callbacks wired; verification required stays off until Resend deliverability confirmed)
+- [x] `app/api/auth/[...all]/route.ts` proxied to Convex handler; POST wrapped with Arcjet `authAj`
+- [x] Auth pages: `/sign-in`, `/sign-up`, `/forgot-password`, `/reset-password`, `/verify-email` with editorial split layout
+- [x] Email callbacks wired through `lib/notifications/email.ts` (Resend) with branded templates
+- [x] Sign-out + session handling in user menu; redirect `next` param respected (sign-out button + next param done; full app-shell user menu deferred to P4)
+- [x] Auth guards verified: protected route without cookie → `/sign-in?next=…`; Convex queries reject unauth users (proxy redirect + server token checks + Convex NOT_AUTHENTICATED checks)
 
 ### Onboarding wizard
-- [ ] `/onboarding` layout (minimal chrome, progress indicator, save-per-step)
-- [ ] Step 1 Identity: country of residence, nationality, date of birth (optional with helper copy), display name
-- [ ] Step 2 Education: level, field of study, graduation year, institution (optional)
-- [ ] Step 3 Skills & interests: tag input with suggestions, experience years
-- [ ] Step 4 Goals & preferences: career goals, entrepreneurship interests, preferred categories, funding, locations, work modes
-- [ ] Step 5 Review & consent: what is stored, edit links, privacy note, "Complete profile" action
-- [ ] Validation with React Hook Form + shared Zod contracts; autosave drafts to Convex
-- [ ] Profile CRUD (`convex/profiles.ts`) with ownership checks; `/profile` edit page with completeness meter
+- [x] `/onboarding` layout (minimal chrome, progress indicator, save-per-step; Convex draft autosave + restore on reload)
+- [x] Step 1 Identity: country of residence, nationality, date of birth (optional with helper copy), display name
+- [x] Step 2 Education: level, field of study, graduation year, institution (optional)
+- [x] Step 3 Skills & interests: tag input with suggestions, experience years
+- [x] Step 4 Goals & preferences: career goals, entrepreneurship interests, preferred categories, funding, locations, work modes (curated option pickers)
+- [x] Step 5 Review & consent: what is stored, edit links per section, privacy note, "Complete profile" action
+- [~] Validation with React Hook Form + shared Zod contracts; autosave drafts to Convex (Zod step validation + Convex draft autosave done; RHF refactor deferred as optional)
+- [x] Profile CRUD (`convex/profiles.ts`) with ownership checks; `/profile` edit page with completeness meter + curated pickers
 
 ### 24-hour handoff
-- [ ] Handoff screen after onboarding: "Your first match drop lands in 24 hours" + what happens next + live index count + exact drop time in user timezone
-- [ ] "While you wait" section: browse opportunities now + submit first URL + optional notification channel prompt
-- [ ] Persist `firstMatchDropAt = now + 24h` on profile; emit `opendoor/onboarding.completed`
-- [ ] Inngest `onboarding-followup` function stub with `step.sleep("24h")` (test with shortened sleep in dev)
-- [ ] Dashboard `MatchDropCard`: countdown before drop → ready state after delivery → dismissible
-- [ ] Onboarding tests: new user completes wizard, profile saved, handoff screen visible, protected pages accessible
+- [~] Handoff screen after onboarding: "Your first match drop lands in 24 hours" + what happens next + live index count + exact drop time in user timezone (handoff, next steps, drop time done; live index count lands with P2 opportunities table)
+- [x] "While you wait" section: browse opportunities now + submit first URL + optional notification channel prompt (browse + notification settings prompt done; submit-URL action lands in P3/P4)
+- [x] Persist `firstMatchDropAt = now + 24h` on profile; emit `opendoor/onboarding.completed`
+- [x] Inngest `onboarding-followup` function stub with `step.sleep("24h")` (shortened delay in dev)
+- [x] Dashboard `MatchDropCard`: countdown before drop → ready state after delivery → dismissible (localStorage per drop timestamp)
+- [~] Onboarding tests: new user completes wizard, profile saved, handoff screen visible, protected pages accessible (unit tests for contracts/completeness/time added; live browser e2e smoke pending)
 
 **P1 exit check:** Fresh account journey works end-to-end locally in under 3 minutes; handoff screen and drop timestamp persist across reload.
 
@@ -345,6 +345,28 @@ Append newest at the bottom. Format: `### YYYY-MM-DD — Phase X` + 2–5 factua
 - Tightened Arcjet: added `signupEmailAj`, prompt-injection rule on `chatAj`, and `protectIfConfigured()` (skip+warn in dev when key missing, deny/400/403/429 mapping, fail-open on decision error, prod requires key).
 - Smoke: `npx convex dev --once` blocked (requires interactive Convex login). `pnpm dev --port 3010` smoke confirmed proxy redirect `GET /dashboard` -> `307 /sign-in?next=%2Fdashboard` and security headers on `/`.
 - Files: `components/ui/*`, `components/providers/app-providers.tsx`, `lib/security/arcjet.ts`, `biome.json`, `package.json`, `pnpm-lock.yaml`, `TODO.md`, `AGENTS.md` (Convex agent rules block).
+
+
+### 2026-12-29 — P1 auth/onboarding slice (in progress)
+- Wired Better Auth + Convex plumbing: `convex/http.ts` route registration, Next.js auth proxy route (`app/api/auth/[...all]`) wrapped with Arcjet on POST, `lib/auth-client.ts`/`lib/auth-server.ts`, ConvexBetterAuthProvider + initial token pass-through in layout (Suspense-wrapped for Cache Components).
+- Added auth UI (editorial split layout): sign-in, sign-up, forgot/reset password, verify-email pages + sign-out button; protected-route redirects already enforced by `proxy.ts` and server-side token checks on dashboard/onboarding.
+- Added profile foundation: `convex/schema.ts` `profiles` table, `convex/profiles.ts` (getMine/upsert/completeOnboarding with auth+ownership), shared Zod contract (`lib/contracts/profile.ts`), onboarding wizard with 5 steps + 24h handoff screen (`firstMatchDropAt` persisted).
+- Validation: `pnpm typecheck` ✅, `pnpm test` ✅ (7 tests), `pnpm lint` ✅, `pnpm build` ✅. Blockers: Convex login/codegen not run (manually patched `_generated/api.d.ts` to include profiles); Resend email callbacks, Inngest 24h event dispatch, autosave-per-step, /profile edit page still pending.
+- Files: `convex/http.ts`, `convex/schema.ts`, `convex/profiles.ts`, `convex/_generated/api.d.ts`, `lib/auth-client.ts`, `lib/auth-server.ts`, `components/providers/*`, `app/layout.tsx`, `app/api/auth/[...all]/route.ts`, `app/(auth)/*`, `components/auth/*`, `app/onboarding/page.tsx`, `components/onboarding/onboarding-wizard.tsx`, `app/(app)/dashboard/page.tsx`, `.env.example`, `TODO.md`.
+
+### 2026-12-29 — P1 completion pass (core flow)
+- Wired Resend email callbacks for Better Auth (verify/reset templates + send hook) via `lib/notifications/email.ts` and `convex/auth.ts`; kept email verification non-blocking until deliverability is confirmed.
+- Added server-side onboarding completion route (`app/api/onboarding/complete/route.ts`) that saves profile via Convex auth mutation and emits `opendoor/onboarding.completed` to Inngest; added Inngest client/serve route and `onboarding-followup` stub (24h in prod, 30s dev delay).
+- Added dashboard MatchDropCard (countdown/ready) and profile editor page (`/profile`) with completeness meter; added notification settings/opportunities placeholders to avoid dead-end links.
+- Validation: `pnpm typecheck` ✅, `pnpm lint` ✅, `pnpm test` ✅ (7 tests), `pnpm build` ✅. Remaining P1 polish: autosave-per-step/RHF refactor, dismissible match-drop card, onboarding e2e/manual live verification, full app-shell user menu (P4).
+- Files: `convex/auth.ts`, `lib/notifications/email.ts`, `app/api/onboarding/complete/route.ts`, `app/api/inngest/route.ts`, `inngest/*`, `components/dashboard/match-drop-card.tsx`, `components/profile/profile-editor.tsx`, `app/(app)/dashboard/page.tsx`, `app/(app)/profile/page.tsx`, `app/(app)/settings/notifications/page.tsx`, `app/(app)/opportunities/page.tsx`, `components/onboarding/onboarding-wizard.tsx`, `TODO.md`.
+
+### 2026-12-30 — P1 polish pass
+- Added `profileDrafts` table + `profiles.getMyDraft`/`saveDraft`/`clearMyDraft`; onboarding wizard restores drafts on reload and autosaves (debounced + on Continue), with saved-state indicator; completion clears draft.
+- Added reusable `TagPicker` with curated suggestions (`lib/contracts/options.ts`) for skills, interests, categories, funding, locations, work modes, entrepreneurship; used in onboarding and profile editor. Review step now has per-section edit jumps, "What is stored" privacy copy.
+- MatchDropCard now dismissible in ready state (localStorage keyed by drop timestamp); shared `formatTimeRemaining` + `calculateProfileCompleteness`.
+- Added `tests/unit/profile.test.ts` (contracts, step schemas, completeness, time formatting). Validation: `pnpm typecheck` ✅, `pnpm test` ✅ (12 tests), `pnpm lint` ✅, `pnpm build` ✅.
+- Files: `convex/schema.ts`, `convex/profiles.ts`, `components/onboarding/onboarding-wizard.tsx`, `components/profile/tag-picker.tsx`, `components/profile/profile-editor.tsx`, `components/dashboard/match-drop-card.tsx`, `lib/contracts/options.ts`, `lib/profile/completeness.ts`, `lib/time.ts`, `tests/unit/profile.test.ts`, `TODO.md`.
 
 ---
 

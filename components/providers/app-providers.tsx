@@ -7,7 +7,13 @@ import { QueryProvider } from "@/components/providers/query-provider";
 import { ThemeProvider } from "@/components/providers/theme-provider";
 import { TooltipProvider } from "@/components/ui/tooltip";
 
-export function AppProviders({ children }: { children: ReactNode }) {
+export function AppProviders({
+  children,
+  initialToken,
+}: {
+  children: ReactNode;
+  initialToken?: string | null;
+}) {
   return (
     <ThemeProvider
       attribute="class"
@@ -15,7 +21,7 @@ export function AppProviders({ children }: { children: ReactNode }) {
       enableSystem
       disableTransitionOnChange
     >
-      <ConvexClientProvider>
+      <ConvexClientProvider initialToken={initialToken}>
         <QueryProvider>
           <TooltipProvider delay={200}>{children}</TooltipProvider>
           <Toaster richColors closeButton />
