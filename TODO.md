@@ -14,7 +14,7 @@
 | P3 — Firecrawl + Inngest ingestion | Dec 30–31 | Code complete; live AI smoke pending (OpenRouter key) | Real URL → published opportunity with evidence |
 | P4 — Core product UX | Dec 31–Jan 1 | Not started | Browse → detail → save → apply journey complete |
 | P5 — AI copilot + AI Elements | Jan 1 | Not started | Streamed cited chat with tools + approval |
-| P6 — Notifications, Watch, Supermemory | Jan 1–2 | Not started | Reminders, 24h drop, diffs, memory fallback |
+| P6 — Notifications, Watch, Supermemory | Jan 1–2 | Code complete; live delivery and P4/P5 integration pending | Reminders, 24h drop, diffs, memory fallback |
 | P7 — Polish, tests, seed, deploy | Jan 2–3 | Not started | Production live + demo story clean |
 | P8 — Submission | Jan 3 | Not started | Submitted on buildbreak.sh |
 
@@ -235,28 +235,30 @@
 **Goal:** OpenDoor watches opportunities and brings users back at the right time.
 
 ### Notifications
-- [ ] Resend adapter + templates (verify email, reset password, welcome, deadline reminder, match drop, source changed)
-- [ ] Better Auth email callbacks wired to Resend
-- [ ] `dispatch-notification` Inngest function + in-app notifications table writes
-- [ ] Notification bell + inbox popover/sheet with read/unread states
-- [ ] `/settings/notifications`: channel toggles, lead days, quiet hours, timezone; store in `notificationPreferences`
-- [ ] `deadline-reminders` cron (hourly/daily) with dedupe + preference-aware timing
-- [ ] `onboarding-followup` real 24h delivery: recompute top matches → in-app + email/Photon notification → deep link to dashboard match drop
+- [x] Resend adapter + templates (verify email, reset password, welcome, deadline reminder, match drop, source changed)
+- [x] Better Auth email callbacks wired to Resend
+- [x] `dispatch-notification` Inngest function + in-app notifications table writes
+- [x] Notification bell + inbox popover/sheet with read/unread states
+- [x] `/settings/notifications`: channel toggles, lead days, quiet hours, timezone; store in `notificationPreferences`
+- [x] `deadline-reminders` cron (hourly/daily) with dedupe + preference-aware timing
+- [x] `onboarding-followup` real 24h delivery: recompute top matches → in-app + email/Photon notification → deep link to dashboard match drop
 
 ### Opportunity Watch
-- [ ] `watch-refresh` Inngest cron + "Check now" manual trigger
-- [ ] Scrape → contentHash → diff structured fields → snapshots + opportunity update
-- [ ] Meaningful-change classification; ambiguous/large changes → `needs_review`
-- [ ] Watcher fan-out notifications (only watchers/saved/active applications)
-- [ ] `/watch` UI shows change timeline with field diffs and source links
-- [ ] Verify a simulated deadline change produces snapshot + notification
+- [x] `watch-refresh` Inngest cron + "Check now" manual trigger
+- [x] Scrape → contentHash → diff structured fields → snapshots + opportunity update
+- [x] Meaningful-change classification; ambiguous/large changes → `needs_review`
+- [x] Watcher fan-out notifications (only watchers/saved/active applications)
+- [x] `/watch` UI shows change timeline with field diffs and source links
+- [x] Verify a simulated deadline change produces snapshot + notification
 
 ### Photon & Supermemory
-- [ ] `lib/notifications/photon.ts` adapter (Telegram first; WhatsApp if quick) with graceful skip when unconfigured
-- [ ] Channel handle linking flow in notification settings
-- [ ] `lib/memory/supermemory.ts`: sync profile summary on onboarding/profile update; retrieve context in ranking/copilot; delete on account deletion
-- [ ] Fallback tests: missing Supermemory/Photon keys keep core flows working
-- [ ] Account deletion removes profile + user data + Supermemory namespace (document Convex auth user cleanup)
+- [x] `lib/notifications/photon.ts` adapter (Telegram first; WhatsApp if quick) with graceful skip when unconfigured
+- [x] Channel handle linking flow in notification settings
+- [~] `lib/memory/supermemory.ts`: sync profile summary on onboarding/profile update; retrieve context in ranking/copilot; delete on account deletion — implemented here for sync, ranking and deletion; connect the P5 copilot, which already reads the same namespace, when merging
+- [x] Fallback tests: missing Supermemory/Photon keys keep core flows working
+- [x] Account deletion removes profile + user data + Supermemory namespace (document Convex auth user cleanup)
+
+Pending integration: mount `NotificationBell` in the P4 shell/topbar, merge `/watch` with P4, and run live delivery with external providers.
 
 **P6 exit check:** Deadline reminder + 24h match drop are delivered in-app and via at least one external channel in dev/prod; watch diff visible in `/watch`; everything works with Supermemory disabled.
 
@@ -408,6 +410,10 @@ Files: TODO.md.
 - Verification: `tests/unit/{ssrf,planner,dedupe,extraction-validation}.test.ts` + `convex/p3.test.ts` (4 ingestion tests). `pnpm typecheck` ✅, `pnpm lint` ✅, `pnpm test` ✅ 75 tests, `pnpm build` ✅ (all routes incl. `/api/opportunities/submit`, `/review`). Live: Firecrawl scrape of example.com ✅ with dev key; service routes return 401 without/wrong secret and 200 for dedupe with correct secret; `SERVICE_SECRET` set in `.env.local` and dev deployment.
 - Remaining P3 exit check: `OPENROUTER_API_KEY` empty in `.env.local` blocks live AI extraction; run `pnpm dev:all`, sign in, submit 2 real URLs + 1 bad/ambiguous to finish manual verification.
 Files: `lib/research/*`, `lib/ai/*`, `lib/security/service-auth.ts`, `convex/{schema,research,ingestion,review,http,p3.test}.ts`, `inngest/functions/{ingest-opportunity,index}.ts`, `app/api/{inngest,opportunities/submit}/route.ts`, `components/opportunities/submit-url-dialog.tsx`, `components/review/review-queue.tsx`, `app/(app)/{opportunities,review}/page.tsx`, `tests/unit/*`, `.env.example`, `TODO.md`.
+
+### 2026-12-30 — P6 implementation (notifications, watch, Photon, Supermemory)
+- Added Resend templates and auth callbacks, durable notification dispatch, inbox, preferences, deadline reminders, 24-hour match drops, source monitoring, Telegram linking, optional Supermemory and account deletion. See `docs/p6-notifications-watch.md`.
+- Live external delivery remains unverified. The bell is available on the dashboard and P6 pages; wiring it into the shared P4 shell is deferred.
 
 ---
 
