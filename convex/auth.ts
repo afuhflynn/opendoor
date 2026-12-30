@@ -3,10 +3,11 @@ import { convex } from "@convex-dev/better-auth/plugins";
 import { betterAuth } from "better-auth";
 import { emailOTP } from "better-auth/plugins/email-otp";
 import {
-  getEmailFromAddress,
   resetPasswordEmailTemplate,
+  sendEmail,
   verificationEmailTemplate,
 } from "../lib/notifications/email";
+import { welcomeEmail } from "../lib/notifications/templates";
 import { components } from "./_generated/api";
 import type { DataModel } from "./_generated/dataModel";
 import { query } from "./_generated/server";
@@ -14,46 +15,6 @@ import authConfig from "./auth.config";
 
 const siteUrl = process.env.SITE_URL ?? "http://localhost:3000";
 const VERIFICATION_EXPIRES_IN_SECONDS = 10 * 60; // 10 minutes for code and link
-
-async function sendResendEmail(payload: {
-  to: string;
-  subject: string;
-  html: string;
-  text: string;
-}) {
-  const apiKey = process.env.RESEND_API_KEY;
-  if (!apiKey) {
-    console.warn("[email] RESEND_API_KEY missing; skipped email", {
-      to: payload.to,
-      subject: payload.subject,
-    });
-    return;
-  }
-
-  const response = await fetch("https://api.resend.com/emails", {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${apiKey}`,
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({
-      from: getEmailFromAddress(),
-      to: payload.to,
-      subject: payload.subject,
-      html: payload.html,
-      text: payload.text,
-    }),
-  });
-
-  if (!response.ok) {
-    const body = await response.text().catch(() => "");
-    console.error("[email] Resend send failed", {
-      status: response.status,
-      body: body.slice(0, 500),
-      to: payload.to,
-    });
-  }
-}
 
 export const authComponent = createClient<DataModel>(components.betterAuth);
 
@@ -67,7 +28,7 @@ export const createAuth = (ctx: GenericCtx<DataModel>) => {
       requireEmailVerification: true,
       sendResetPassword: async ({ user, url }) => {
         const template = resetPasswordEmailTemplate(url);
-        await sendResendEmail({ to: user.email, ...template });
+        await sendEmail({ to: user.email, ...template });
       },
     },
     emailVerification: {
@@ -75,6 +36,12 @@ export const createAuth = (ctx: GenericCtx<DataModel>) => {
       sendOnSignIn: true,
       autoSignInAfterVerification: true,
       expiresIn: VERIFICATION_EXPIRES_IN_SECONDS,
+      afterEmailVerification: async (user) => {
+        await sendEmail(
+          { to: user.email, ...welcomeEmail(user.name) },
+          { idempotencyKey: `welcome-${user.id}` },
+        );
+      },
     },
     plugins: [
       emailOTP({
@@ -100,7 +67,7 @@ export const createAuth = (ctx: GenericCtx<DataModel>) => {
             code: otp,
             expiresInMinutes: VERIFICATION_EXPIRES_IN_SECONDS / 60,
           });
-          await sendResendEmail({ to: email, ...template });
+          await sendEmail({ to: email, ...template });
         },
       }),
       convex({ authConfig }),
