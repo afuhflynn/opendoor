@@ -1,4 +1,5 @@
 import { ConvexError, v } from "convex/values";
+import { isValidTime, isValidTimezone } from "../lib/notifications/timing";
 import { internalMutation, mutation, query } from "./_generated/server";
 import { getCurrentUserId, requireCurrentUserId } from "./lib/auth";
 import { assertOwner } from "./lib/authz";
@@ -125,6 +126,36 @@ export const updatePreferences = mutation({
       .query("notificationPreferences")
       .withIndex("by_user", (q) => q.eq("userId", userId))
       .unique();
+
+    if (args.telegramChatId?.trim() || args.whatsappNumber?.trim()) {
+      throw new ConvexError({
+        code: "INVALID_INPUT",
+        message: "Link messaging accounts through the verification flow.",
+      });
+    }
+    if (args.telegramEnabled) {
+      const linked = await ctx.db
+        .query("notificationChannels")
+        .withIndex("by_user", (q) => q.eq("userId", userId))
+        .first();
+      if (!linked) {
+        throw new ConvexError({
+          code: "INVALID_INPUT",
+          message: "Link Telegram before turning it on.",
+        });
+      }
+    }
+    if (
+      (args.timezone !== undefined && !isValidTimezone(args.timezone.trim())) ||
+      (args.quietHoursStart?.trim() &&
+        !isValidTime(args.quietHoursStart.trim())) ||
+      (args.quietHoursEnd?.trim() && !isValidTime(args.quietHoursEnd.trim()))
+    ) {
+      throw new ConvexError({
+        code: "INVALID_INPUT",
+        message: "Choose a valid time zone and quiet hours.",
+      });
+    }
 
     const updates = {
       ...(args.emailEnabled !== undefined
