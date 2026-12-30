@@ -232,17 +232,44 @@ export default defineSchema({
     lastMessagePreview: v.string(),
     createdAt: v.number(),
     updatedAt: v.number(),
+    titleCustomized: v.optional(v.boolean()),
+    lockId: v.optional(v.string()),
+    lockUntil: v.optional(v.number()),
   }).index("by_user_updated", ["userId", "updatedAt"]),
 
   researchMessages: defineTable({
     threadId: v.id("researchThreads"),
     userId: v.string(),
+    messageId: v.optional(v.string()),
     role: researchRole,
     parts: v.array(researchMessagePart),
     createdAt: v.number(),
   })
     .index("by_thread_created", ["threadId", "createdAt"])
     .index("by_user", ["userId"]),
+
+  copilotWebSearches: defineTable({
+    userId: v.string(),
+    query: v.string(),
+    status: v.union(
+      v.literal("queued"),
+      v.literal("running"),
+      v.literal("completed"),
+      v.literal("failed"),
+    ),
+    jobIds: v.array(v.id("ingestionJobs")),
+    error: v.optional(v.string()),
+    createdAt: v.number(),
+    updatedAt: v.number(),
+  }).index("by_user_created", ["userId", "createdAt"]),
+
+  copilotActions: defineTable({
+    userId: v.string(),
+    threadId: v.id("researchThreads"),
+    approvalId: v.string(),
+    resultJson: v.string(),
+    createdAt: v.number(),
+  }).index("by_thread_approval", ["threadId", "approvalId"]),
 
   ingestionJobs: defineTable({
     userId: v.optional(v.string()),
