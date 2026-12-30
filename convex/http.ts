@@ -70,6 +70,26 @@ function serviceRoute(
 }
 
 http.route({
+  path: "/service/jobs/create",
+  method: "POST",
+  handler: serviceRoute(async (ctx, body) => {
+    const sourceUrl = requireString(body, "sourceUrl");
+    const kind = optionalString(body, "kind") as
+      | "url"
+      | "search"
+      | "deep_research"
+      | "watch_refresh"
+      | undefined;
+    const userId = optionalString(body, "userId");
+    const jobId = await ctx.runMutation(
+      internal.ingestion.createJobForService,
+      { sourceUrl, kind, userId },
+    );
+    return { jobId };
+  }),
+});
+
+http.route({
   path: "/service/jobs/get",
   method: "POST",
   handler: serviceRoute(async (ctx, body) => {
@@ -138,6 +158,17 @@ http.route({
       body as never,
     );
     return { opportunityId };
+  }),
+});
+
+http.route({
+  path: "/service/review/list",
+  method: "POST",
+  handler: serviceRoute(async (ctx, body) => {
+    const limit = optionalNumber(body, "limit");
+    return await ctx.runQuery(internal.review.listNeedsReviewInternal, {
+      limit,
+    });
   }),
 });
 

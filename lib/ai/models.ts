@@ -2,32 +2,37 @@
  * Free-first model routing policy (BUILD_PLAN §5.2).
  *
  * Ordered chains per task. Never silently falls through to a paid model:
- * every id here must be an OpenRouter `:free` model unless AI_ALLOW_PAID=true
- * and an explicit paid id is configured via env.
+ * every default id is an OpenRouter `:free` model. Operators can override a
+ * whole chain with OPENROUTER_EXTRACTION_MODELS / OPENROUTER_CHAT_MODELS.
  */
 
 export type AiTask = "extraction" | "chat" | "title";
 
 /**
- * Default free model chains. OpenRouter free model availability rotates;
- * operators can override the whole chain with OPENROUTER_EXTRACTION_MODELS /
- * OPENROUTER_CHAT_MODELS (comma-separated, tried in order).
+ * Default free model chains. Verified against the live OpenRouter free
+ * catalog on 2026-12-30; free-tier availability rotates, so the chain is
+ * overridable via env and failures advance to the next model.
  */
 const DEFAULT_FREE_CHAINS: Record<AiTask, string[]> = {
   extraction: [
-    "google/gemini-2.0-flash-exp:free",
-    "meta-llama/llama-3.3-70b-instruct:free",
-    "deepseek/deepseek-chat-v3-0324:free",
-    "mistralai/mistral-small-3.1-24b-instruct:free",
+    // openrouter/free proved fastest + schema-reliable on the live smoke
+    // (2026-12-30); named free models follow as fallbacks.
+    "openrouter/free",
+    "nvidia/nemotron-3.5-super-vl:free",
+    "recursive/flint-v1.1:free",
+    "particle-ai/particle-1:free",
   ],
   chat: [
-    "meta-llama/llama-3.3-70b-instruct:free",
-    "google/gemini-2.0-flash-exp:free",
-    "deepseek/deepseek-chat-v3-0324:free",
+    "nvidia/nemotron-3.5-super-vl:free",
+    "recursive/flint-v1.1:free",
+    "google/gemma-4-31b-it:free",
+    "z-ai/glm-5.3:free",
+    "openrouter/free",
   ],
   title: [
-    "google/gemini-2.0-flash-exp:free",
-    "meta-llama/llama-3.3-70b-instruct:free",
+    "nvidia/nemotron-3.5-super-vl:free",
+    "openrouter/free",
+    "recursive/flint-v1.1:free",
   ],
 };
 
@@ -63,10 +68,10 @@ export function settingsFor(task: AiTask): {
 } {
   switch (task) {
     case "extraction":
-      return { temperature: 0.1, timeoutMs: 45_000, maxRetries: 2 };
+      return { temperature: 0.1, timeoutMs: 40_000, maxRetries: 2 };
     case "title":
-      return { temperature: 0.3, timeoutMs: 15_000, maxRetries: 1 };
+      return { temperature: 0.3, timeoutMs: 20_000, maxRetries: 1 };
     default:
-      return { temperature: 0.5, timeoutMs: 30_000, maxRetries: 2 };
+      return { temperature: 0.5, timeoutMs: 45_000, maxRetries: 2 };
   }
 }

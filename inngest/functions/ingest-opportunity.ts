@@ -2,7 +2,6 @@ import { NonRetriableError } from "inngest";
 import { inngest } from "@/inngest/client";
 import { type ExtractionRun, extractOpportunity } from "@/lib/ai/extract";
 import { AiProviderError } from "@/lib/ai/provider";
-import type { ExtractedOpportunity } from "@/lib/contracts/ai";
 import {
   EVENT_NAMES,
   opportunitySubmitEventSchema,
@@ -13,6 +12,10 @@ import {
   type ScrapedPage,
   scrapeUrl,
 } from "@/lib/research/firecrawl";
+import {
+  publisherDomainOf,
+  toOpportunityArgs,
+} from "@/lib/research/publish-payload";
 import { serviceCall } from "@/lib/research/serviceClient";
 import { validateExtraction } from "@/lib/research/validate";
 
@@ -49,43 +52,6 @@ async function updateJob(
   extra: { error?: string; opportunityId?: string } = {},
 ) {
   await serviceCall("/service/jobs/update", { jobId, status, ...extra });
-}
-
-/** Strip AI-only fields and attach the status the Convex validator expects. */
-function toOpportunityArgs(
-  opp: ExtractedOpportunity,
-  decision: "published" | "needs_review",
-) {
-  return {
-    slug: opp.slug,
-    title: opp.title,
-    organization: opp.organization,
-    category: opp.category,
-    summary: opp.summary,
-    description: opp.description,
-    locationScope: opp.locationScope,
-    countries: opp.countries,
-    workModes: opp.workModes,
-    fundingType: opp.fundingType,
-    fundingDetails: opp.fundingDetails,
-    benefits: opp.benefits,
-    requiredDocuments: opp.requiredDocuments,
-    educationLevels: opp.educationLevels,
-    fieldsOfStudy: opp.fieldsOfStudy,
-    ageMin: opp.ageMin,
-    ageMax: opp.ageMax,
-    experienceYearsMin: opp.experienceYearsMin,
-    graduationYearMin: opp.graduationYearMin,
-    graduationYearMax: opp.graduationYearMax,
-    nationalityRules: opp.nationalityRules,
-    restrictions: opp.restrictions,
-    deadlineType: opp.deadlineType,
-    deadlineAt: opp.deadlineAt,
-    applicationUrl: opp.applicationUrl,
-    instructions: opp.instructions,
-    status: decision,
-    verificationStatus: decision === "published" ? "verified" : "needs_review",
-  };
 }
 
 export const ingestOpportunity = inngest.createFunction(
@@ -231,13 +197,7 @@ export const ingestOpportunity = inngest.createFunction(
 
     // 7. Publish (or park in needs_review) via the service endpoint.
     const opportunity = outcome.opportunity;
-    const publisherDomain = (() => {
-      try {
-        return new URL(input.sourceUrl).hostname.replace(/^www\./, "");
-      } catch {
-        return "unknown";
-      }
-    })();
+    const publisherDomain = publisherDomainOf(input.sourceUrl);
 
     const publishResult = await step.run("publish", () =>
       serviceCall<PublishResult>("/service/opportunities/publish", {

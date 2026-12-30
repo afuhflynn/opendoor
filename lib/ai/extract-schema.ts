@@ -69,7 +69,7 @@ Hard rules:
 - Only report facts supported by the page. Never invent deadlines, requirements, funding, or links.
 - Every important fact (deadline, eligibility, nationality, age, education, funding, application URL) MUST include a verbatim or near-verbatim evidence quote from the page in the evidence array, with the field name it supports.
 - If a fact is unclear, conflicting, or only referenced via a PDF/external document, add it to ambiguities instead of guessing.
-- Dates: return the deadline as an ISO date string (YYYY-MM-DD) when a fixed date is stated. Use kind "fixed" for a concrete deadline, "rolling" for rolling admissions, "open" when applications are open with no deadline, "unknown" otherwise.
+- Dates: return the deadline as an ISO date string (YYYY-MM-DD) when a fixed date is stated. Explicit lines such as "Deadline: 15 February 2027", "Applications close 11 Jan 2027", or "before March 1, 2027" are fixed deadlines — set kind "fixed" and the parsed date. Use kind "rolling" for rolling admissions, "open" when applications are open with no deadline, "unknown" otherwise. Do not leave date empty when the page states a calendar date.
 - Countries: use full country names. eligibleCountries.scope is "all" (open to every nationality), "list" (only the listed countries), or "unknown".
 - category must be one of: scholarship, fellowship, grant, internship, hackathon, accelerator, competition, conference, job, other.
 - fundingType must be one of: fully_funded, partially_funded, paid, unpaid, unknown.
@@ -79,8 +79,8 @@ export function buildExtractionPrompt(input: {
   url: string;
   markdown: string;
 }): { system: string; prompt: string } {
-  // Cap context to protect free-model token budgets (BUILD_PLAN §5.4).
-  const MAX_CHARS = 60_000;
+  // Cap context to protect free-model latency/token budgets (BUILD_PLAN §5.4).
+  const MAX_CHARS = 24_000;
   const markdown =
     input.markdown.length > MAX_CHARS
       ? `${input.markdown.slice(0, MAX_CHARS)}\n\n[content truncated]`

@@ -85,6 +85,31 @@ export const getJobInternal = internalQuery({
   },
 });
 
+/**
+ * Service-created job (secret-guarded HTTP only). Used by system-driven
+ * ingestion such as curated search discovery and by live smoke tests;
+ * user submissions go through the authed `createJob` mutation.
+ */
+export const createJobForService = internalMutation({
+  args: {
+    sourceUrl: v.string(),
+    kind: v.optional(ingestionJobKind),
+    userId: v.optional(v.string()),
+  },
+  returns: v.id("ingestionJobs"),
+  handler: async (ctx, args) => {
+    const now = Date.now();
+    return await ctx.db.insert("ingestionJobs", {
+      userId: args.userId,
+      sourceUrl: args.sourceUrl,
+      kind: args.kind ?? "url",
+      status: "queued",
+      createdAt: now,
+      updatedAt: now,
+    });
+  },
+});
+
 export const updateJob = internalMutation({
   args: {
     jobId: v.id("ingestionJobs"),

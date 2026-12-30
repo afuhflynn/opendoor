@@ -180,14 +180,20 @@ export function validateExtraction(
 
   let deadlineKind = asDeadlineKind(raw.deadline.kind);
   let deadlineAt: number | undefined;
+  const parsedDeadline = parseDate(raw.deadline.date);
   if (deadlineKind === "fixed") {
-    deadlineAt = parseDate(raw.deadline.date);
+    deadlineAt = parsedDeadline;
     if (deadlineAt === undefined) {
       deadlineKind = "unknown";
       reasons.push(
         "A fixed deadline was stated but its date could not be parsed.",
       );
     }
+  } else if (parsedDeadline !== undefined && deadlineKind === "unknown") {
+    // The model found a concrete calendar date but mislabeled the kind;
+    // trust the explicit date over the label.
+    deadlineKind = "fixed";
+    deadlineAt = parsedDeadline;
   }
 
   const applicationUrl = isValidHttpUrl(raw.applicationUrl)

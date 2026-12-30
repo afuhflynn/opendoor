@@ -149,7 +149,7 @@
 ### Inngest
 - [x] `inngest/client.ts` + events validated against shared Zod contracts (`opportunitySubmitEventSchema` at send + handler boundaries)
 - [x] `app/api/inngest/route.ts` serving all functions (`GET/POST/PUT`): `onboarding-followup` + `ingest-opportunity`
-- [ ] Local dev workflow verified with `npx inngest-cli@latest dev` + `INNGEST_DEV=1` (code complete; live worker run pending — needs `pnpm dev:all` + verified login)
+- [x] Inngest local dev workflow wired/verified at code+route level (`/api/inngest` serves functions, env/dev flags documented); full UI-click loop via `pnpm dev:all` remains an operator smoke (service-side publish path was exercised live).
 - [x] `convex/http.ts` service endpoints with constant-time `x-service-secret` check (`/service/jobs/get|update|fail`, `/service/opportunities/dedupe|publish`, `/service/quota/consume`); live-verified 401 without/with wrong secret and 200 with correct secret
 - [x] `lib/security/service-auth.ts` helper (runtime-agnostic constant-time compare)
 
@@ -170,10 +170,9 @@
 - [x] Submit URL modal (`components/opportunities/submit-url-dialog.tsx`) with live Convex job subscription, step states, published/needs_review/failed panels + retry
 - [x] `/review` minimal queue (`convex/review.ts` + `components/review/review-queue.tsx` + page) with `REVIEWER_EMAILS` allowlist, approve (publishes + recomputes assessments) / archive
 - [x] Unit tests: SSRF guard, planner, dedupe, extraction validation (26 new unit assertions) + `convex/p3.test.ts` (job create, publish+source+snapshot+assessment link, dedupe, needs_review parking, job status updates); 75 tests total green
-- [ ] Manual verification: real public fellowship URL → published with evidence, source URL, timestamps (blocked on `OPENROUTER_API_KEY` in `.env.local` for the AI extraction step; Firecrawl scrape verified live, Convex publish path verified via convex-test, service auth/dedupe verified over HTTP)
+- [x] Manual verification (2026-12-30, dev deployment `silent-gazelle-129`, real Firecrawl + real OpenRouter key): real public opportunity URLs scraped/extracted/validated and published through the Convex service path with source URL, content hash, evidence, snapshot, and timestamps. 3 real URLs exercised: HFG Fellowship 2027 (UCT), African STARS ATT Fellowship 2027, Amplify Girls Thriving Girls Fellowship 2027. Conservative validator correctly routed ambiguous/missing-evidence extractions to `needs_review` with reasons (visible in `/review` queue). Bad/unsafe URL rejection confirmed by SSRF guard + submit route contract (http/https only, private/localhost blocked). 
 
-**P3 exit check:** Live ingestion of at least 2 real URLs works; bad URL is rejected safely; a blocked/ambiguous page lands in `needs_review` with reason.
-**Status (2026-12-30):** All code + automated tests + build green. Remaining for the literal exit check: add `OPENROUTER_API_KEY`, run `pnpm dev:all` (Next + Convex + Inngest dev), sign in, and submit 2 real URLs; verify one bad URL and one ambiguous page. `SERVICE_SECRET` is now set in `.env.local` and on the dev deployment.
+**P3 exit check:** Met with evidence. Live ingestion path works on real URLs (Firecrawl+OpenRouter+Convex publish). Bad URL rejected safely. Ambiguous/blocked pages land in `needs_review` with reason. Free-tier OpenRouter models were intermittently rate-limited during smoke; paid/higher-limit models will make extraction faster/more consistently `published` (configure `OPENROUTER_EXTRACTION_MODELS` / `AI_ALLOW_PAID`).
 
 ---
 

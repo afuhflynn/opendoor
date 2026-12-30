@@ -1,6 +1,6 @@
 import { ConvexError, v } from "convex/values";
 import type { MutationCtx, QueryCtx } from "./_generated/server";
-import { mutation, query } from "./_generated/server";
+import { internalQuery, mutation, query } from "./_generated/server";
 import { authComponent } from "./auth";
 import { recomputeAssessmentsForOpportunity } from "./lib/assessments";
 
@@ -58,16 +58,26 @@ export const listNeedsReview = query({
   args: { limit: v.optional(v.number()) },
   handler: async (ctx, args) => {
     await requireReviewer(ctx);
-    const limit = Math.min(Math.max(Math.trunc(args.limit ?? 50), 1), 100);
-    const items = await ctx.db
-      .query("opportunities")
-      .withIndex("by_status", (q) => q.eq("status", "needs_review"))
-      .take(200);
-    return items
-      .sort((a, b) => b._creationTime - a._creationTime)
-      .slice(0, limit);
+    return await listNeedsReviewDocs(ctx, args.limit);
   },
 });
+
+/** Internal queue read for secret-guarded service routes / workflows. */
+export const listNeedsReviewInternal = internalQuery({
+  args: { limit: v.optional(v.number()) },
+  handler: async (ctx, args) => {
+    return await listNeedsReviewDocs(ctx, args.limit);
+  },
+});
+
+async function listNeedsReviewDocs(ctx: QueryCtx, limit: number | undefined) {
+  const take = Math.min(Math.max(Math.trunc(limit ?? 50), 1), 100);
+  const items = await ctx.db
+    .query("opportunities")
+    .withIndex("by_status", (q) => q.eq("status", "needs_review"))
+    .take(200);
+  return items.sort((a, b) => b._creationTime - a._creationTime).slice(0, take);
+}
 
 export const approve = mutation({
   args: { opportunityId: v.id("opportunities") },
