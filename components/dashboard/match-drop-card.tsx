@@ -123,16 +123,16 @@ export function MatchDropCard({
         </div>
         <p className="text-sm leading-6 text-muted-foreground">
           {ready
-            ? "Browse opportunities now. Personalized ranking and notifications land in the next phases."
+            ? "Open your match drop to see the opportunities selected for your profile."
             : "You can browse and save opportunities now while we prepare your match drop."}
         </p>
         {ready ? (
           <div className="flex items-center justify-between gap-3 border-t border-border/70 pt-3">
             <Link
-              href="/opportunities"
+              href="/dashboard#match-drop"
               className="text-sm font-medium text-primary underline-offset-4 hover:underline"
             >
-              Browse opportunities
+              View your matches
             </Link>
             <button
               type="button"
