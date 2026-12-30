@@ -138,10 +138,12 @@ export function ResearchApproval({
   part,
   onDecide,
   disabled,
+  waitingForDecisions = false,
 }: {
   part: AnyPart;
   onDecide?: (id: string, approved: boolean) => void;
   disabled?: boolean;
+  waitingForDecisions?: boolean;
 }) {
   const name = toolNameOf(part) ?? "";
   const input = record(part.input);
@@ -186,7 +188,11 @@ export function ResearchApproval({
   return (
     <Confirmation
       title={state === "done" ? completedTitle : title}
-      state={state}
+      state={
+        state === "approved" && waitingForDecisions
+          ? "awaiting-decisions"
+          : state
+      }
       disabled={disabled}
       onApprove={
         onDecide && str(approval.id)
