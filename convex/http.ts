@@ -7,6 +7,7 @@ import { internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
 import { type ActionCtx, httpAction } from "./_generated/server";
 import { authComponent, createAuth } from "./auth";
+import { registerP6Routes } from "./p6Http";
 
 const http = httpRouter();
 
@@ -184,5 +185,7 @@ http.route({
     });
   }),
 });
+
+registerP6Routes(http);
 
 export default http;
