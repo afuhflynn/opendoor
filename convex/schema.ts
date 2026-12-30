@@ -272,4 +272,11 @@ export default defineSchema({
   })
     .index("by_user_created", ["userId", "createdAt"])
     .index("by_created", ["createdAt"]),
+
+  researchQuota: defineTable({
+    key: v.string(),
+    period: v.string(), // "day" | "month"
+    count: v.number(),
+    updatedAt: v.number(),
+  }).index("by_key_period", ["key", "period"]),
 });

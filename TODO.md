@@ -2,7 +2,7 @@
 
 > Companion to [`BUILD_PLAN.md`](./BUILD_PLAN.md). Check items off as they land.
 > **Target submit:** Jan 3, 2027 · **Hard cutoff:** Jan 4, 2027, 08:59 WAT (07:59 UTC)
-> **Last updated:** 2026-12-30 (P2 landed: full schema, shared contracts, deterministic eligibility engine + ranking, Convex domain functions, rate limiter, seed + convex-test coverage; P1 live index count wired; email verification now requires a 6-digit code AND a verification link, and blocks sign-in until verified; Phase 3 plan drafted, Convex dev verified available)
+> **Last updated:** 2026-12-30 (P3 code complete: SSRF/dedupe/planner/Firecrawl wrappers, free-first AI extraction, ingest-opportunity Inngest workflow, secret-guarded Convex service endpoints, submit route + live-status modal, /review queue; 75 tests green, build green; live 2-URL smoke pending OPENROUTER_API_KEY; P2 landed: full schema, shared contracts, deterministic eligibility engine + ranking, Convex domain functions, rate limiter, seed + convex-test coverage; P1 live index count wired; email verification now requires a 6-digit code AND a verification link, and blocks sign-in until verified; Phase 3 plan drafted, Convex dev verified available)
 
 ## Status snapshot
 
@@ -11,7 +11,7 @@
 | P0 — Foundation & guardrails | Dec 29 | Done | Dev boots, build passes, proxy + headers tested, providers wired |
 | P1 — Auth, onboarding & 24h promise | Dec 29–30 | In progress (live smoke pending) | Sign up → onboarding → handoff screen works |
 | P2 — Data model, contracts & eligibility | Dec 30 | Done | Schema + engine tests + seed + assessments |
-| P3 — Firecrawl + Inngest ingestion | Dec 30–31 | Planned (not started; plan drafted) | Real URL → published opportunity with evidence |
+| P3 — Firecrawl + Inngest ingestion | Dec 30–31 | Code complete; live AI smoke pending (OpenRouter key) | Real URL → published opportunity with evidence |
 | P4 — Core product UX | Dec 31–Jan 1 | Not started | Browse → detail → save → apply journey complete |
 | P5 — AI copilot + AI Elements | Jan 1 | Not started | Streamed cited chat with tools + approval |
 | P6 — Notifications, Watch, Supermemory | Jan 1–2 | Not started | Reminders, 24h drop, diffs, memory fallback |
@@ -147,32 +147,33 @@
 4. Verification: ≥2 real URLs → published with evidence; bad URL rejected safely; blocked/ambiguous → needs_review with reason.
 
 ### Inngest
-- [ ] `inngest/client.ts` + typed events from shared contracts
-- [ ] `app/api/inngest/route.ts` serving all functions (`GET/POST/PUT`)
-- [ ] Local dev workflow verified with `npx inngest-cli@latest dev` + `INNGEST_DEV=1`
-- [ ] `convex/http.ts` service endpoints with constant-time `x-service-secret` check
-- [ ] `lib/security/service-auth.ts` helper
+- [x] `inngest/client.ts` + events validated against shared Zod contracts (`opportunitySubmitEventSchema` at send + handler boundaries)
+- [x] `app/api/inngest/route.ts` serving all functions (`GET/POST/PUT`): `onboarding-followup` + `ingest-opportunity`
+- [ ] Local dev workflow verified with `npx inngest-cli@latest dev` + `INNGEST_DEV=1` (code complete; live worker run pending — needs `pnpm dev:all` + verified login)
+- [x] `convex/http.ts` service endpoints with constant-time `x-service-secret` check (`/service/jobs/get|update|fail`, `/service/opportunities/dedupe|publish`, `/service/quota/consume`); live-verified 401 without/with wrong secret and 200 with correct secret
+- [x] `lib/security/service-auth.ts` helper (runtime-agnostic constant-time compare)
 
 ### Firecrawl research wrapper
-- [ ] `lib/research/firecrawl.ts`: scrape, search, parse, batchScrape wrappers with Zod validation + error classes
-- [ ] `lib/research/planner.ts`: request → capability selection (cheap-first)
-- [ ] `lib/research/ssrf.ts`: URL validation (http/https only, block private/link-local/metadata/localhost, length limits)
-- [ ] Quota guard (daily/monthly counters in Convex) + user-facing budget messages
+- [x] `lib/research/firecrawl.ts`: scrape, search, parse, batchScrape wrappers with Zod normalization + classified `FirecrawlError` codes (live scrape of example.com verified with the dev key)
+- [x] `lib/research/planner.ts`: request → capability selection (cheap-first)
+- [x] `lib/research/ssrf.ts`: URL validation (http/https only, block private/link-local/metadata/localhost/IPv6 ULA, embedded credentials, 2048 length cap)
+- [x] Quota guard: `researchQuota` table + `research.consumeQuota`/`getQuota` (day/month buckets, caps 1000/day, 20k/month); workflow consumes before scrape and surfaces budget failure in the job/modal
 
 ### Ingestion pipeline
-- [ ] `lib/ai/provider.ts` + `lib/ai/models.ts` free-first chain (OpenRouter)
-- [ ] `lib/ai/extract-schema.ts` Zod extraction schema + evidence requirements
-- [ ] Extraction prompt with untrusted-content delimiters + no tool access
-- [ ] `inngest/functions/ingest-opportunity.ts`: load job → dedupe → scrape → extract → validate → publish / needs_review → emit published
-- [ ] Deterministic validation/normalization: dates, enums, URL hosts, evidence coverage, ambiguities
-- [ ] Dedupe by canonical URL + fuzzy title/org/deadline
-- [ ] `app/api/opportunities/submit/route.ts`: auth + Arcjet `submitUrlAj` + Zod + create job + emit event
-- [ ] Submit URL modal with live ingestion status (Convex subscription) + error/retry states
-- [ ] `/review` minimal queue for `needs_review` + approve/reject actions
-- [ ] Unit tests: SSRF guard, extraction validation, normalization, dedupe
-- [ ] Manual verification: real public fellowship URL → published with evidence, source URL, timestamps
+- [x] `lib/ai/provider.ts` + `lib/ai/models.ts` free-first chain (OpenRouter; env-overridable model lists; never falls through to paid)
+- [x] `lib/ai/extract-schema.ts` model-facing Zod schema + evidence/ambiguity requirements
+- [x] Extraction prompt with `<untrusted_source>` delimiters + no tools (`generateObject` only)
+- [x] `inngest/functions/ingest-opportunity.ts`: load job → URL dedupe → quota → scrape → extract → validate → fuzzy dedupe → publish / needs_review → emit published; terminal vs retryable error classification
+- [x] Deterministic validation/normalization (`lib/research/validate.ts`): dates, enums, URL hosts, country/education/work-mode normalization, evidence coverage, ambiguities
+- [x] Dedupe by canonical URL (`lib/research/dedupe.ts`) + fuzzy title/org/deadline (Convex `ingestion.findDuplicate` checks sources then recent opportunities)
+- [x] `app/api/opportunities/submit/route.ts`: auth + verified-user check + Arcjet `submitUrlAj` + Zod + SSRF + create job + emit event
+- [x] Submit URL modal (`components/opportunities/submit-url-dialog.tsx`) with live Convex job subscription, step states, published/needs_review/failed panels + retry
+- [x] `/review` minimal queue (`convex/review.ts` + `components/review/review-queue.tsx` + page) with `REVIEWER_EMAILS` allowlist, approve (publishes + recomputes assessments) / archive
+- [x] Unit tests: SSRF guard, planner, dedupe, extraction validation (26 new unit assertions) + `convex/p3.test.ts` (job create, publish+source+snapshot+assessment link, dedupe, needs_review parking, job status updates); 75 tests total green
+- [ ] Manual verification: real public fellowship URL → published with evidence, source URL, timestamps (blocked on `OPENROUTER_API_KEY` in `.env.local` for the AI extraction step; Firecrawl scrape verified live, Convex publish path verified via convex-test, service auth/dedupe verified over HTTP)
 
 **P3 exit check:** Live ingestion of at least 2 real URLs works; bad URL is rejected safely; a blocked/ambiguous page lands in `needs_review` with reason.
+**Status (2026-12-30):** All code + automated tests + build green. Remaining for the literal exit check: add `OPENROUTER_API_KEY`, run `pnpm dev:all` (Next + Convex + Inngest dev), sign in, and submit 2 real URLs; verify one bad URL and one ambiguous page. `SERVICE_SECRET` is now set in `.env.local` and on the dev deployment.
 
 ---
 
@@ -400,10 +401,19 @@ Append newest at the bottom. Format: `### YYYY-MM-DD — Phase X` + 2–5 factua
 - Drafted Phase 3 plan (Inngest/service auth, Firecrawl layer, ingestion pipeline, verification); no code changes.
 Files: TODO.md.
 
+### 2026-12-30 — P3 implementation (research engine + ingestion pipeline)
+- Pure research layer: `lib/research/ssrf.ts` (private/link-local/metadata/IPv6/credential blocking), `dedupe.ts` (canonical URL + token-similarity fuzzy title/org/deadline), `planner.ts` (cheap-first capability selection), `hash.ts`, `firecrawl.ts` (lazy client, Zod-normalized scrape/search/parse/batchScrape, classified errors), `validate.ts` (model output → strict contract, deterministic normalization, critical-evidence coverage, publish vs needs_review), `serviceClient.ts`.
+- AI extraction: `lib/ai/models.ts` free-first chains (env-overridable, no paid fallback), `provider.ts` (OpenRouter + `generateObject` fallback chain), `extract-schema.ts` (permissive model schema + untrusted-content delimiters), `extract.ts`.
+- Convex: `researchQuota` table + `convex/research.ts` day/month quota counters; `convex/ingestion.ts` (authed createJob/getMine, internal getJob/updateJob/failJob/findDuplicate/publish with source+snapshot+assessment recompute); `convex/review.ts` (reviewerStatus + allowlisted list/approve/reject); `convex/http.ts` secret-guarded `/service/*` routes; `lib/security/service-auth.ts` constant-time check.
+- Workflow + API + UI: `inngest/functions/ingest-opportunity.ts` (load→dedupe→quota→scrape→extract→validate→dedupe→publish→emit; retryable vs terminal errors), served in `app/api/inngest/route.ts`; `app/api/opportunities/submit/route.ts` (auth + Arcjet + Zod + SSRF + job + event); `components/opportunities/submit-url-dialog.tsx` live Convex status + retry; `app/(app)/opportunities/page.tsx` updated; `components/review/review-queue.tsx` + `app/(app)/review/page.tsx`.
+- Verification: `tests/unit/{ssrf,planner,dedupe,extraction-validation}.test.ts` + `convex/p3.test.ts` (4 ingestion tests). `pnpm typecheck` ✅, `pnpm lint` ✅, `pnpm test` ✅ 75 tests, `pnpm build` ✅ (all routes incl. `/api/opportunities/submit`, `/review`). Live: Firecrawl scrape of example.com ✅ with dev key; service routes return 401 without/wrong secret and 200 for dedupe with correct secret; `SERVICE_SECRET` set in `.env.local` and dev deployment.
+- Remaining P3 exit check: `OPENROUTER_API_KEY` empty in `.env.local` blocks live AI extraction; run `pnpm dev:all`, sign in, submit 2 real URLs + 1 bad/ambiguous to finish manual verification.
+Files: `lib/research/*`, `lib/ai/*`, `lib/security/service-auth.ts`, `convex/{schema,research,ingestion,review,http,p3.test}.ts`, `inngest/functions/{ingest-opportunity,index}.ts`, `app/api/{inngest,opportunities/submit}/route.ts`, `components/opportunities/submit-url-dialog.tsx`, `components/review/review-queue.tsx`, `app/(app)/{opportunities,review}/page.tsx`, `tests/unit/*`, `.env.example`, `TODO.md`.
+
 ---
 
 ## Blockers / questions
 
 - [x] Convex login available for `npx convex dev` (verified: dev deployment `silent-gazelle-129`; `npx convex dev --once` works)
-- [x] API key availability (dev): Firecrawl ✓, Inngest ✓ (local dev), Resend ✓ (live smoke done); OpenRouter, Arcjet, Photon, Supermemory, SERVICE_SECRET still empty (needed for P3 extraction AI, P5/P6; Arcjet optional in DRY_RUN)
+- [x] API key availability (dev): Firecrawl ✓ (live scrape verified), Inngest ✓ (local dev), Resend ✓ (live smoke done), SERVICE_SECRET ✓ (generated and set in `.env.local` + dev deployment); OpenRouter, Arcjet, Photon, Supermemory still empty (OpenRouter blocks the live AI-extraction smoke; Arcjet optional in DRY_RUN; Photon/Supermemory are P6)
 - [x] Confirm proposed decisions in Decisions log

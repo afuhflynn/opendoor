@@ -115,10 +115,12 @@ type ArcjetDecision = {
 };
 
 type ArcjetClientLike = {
-  protect: (
+  // Method syntax is intentionally bivariant: Arcjet's inferred `protect`
+  // options differ per rule profile (e.g. required userId characteristic).
+  protect(
     req: NextRequest,
     options?: Record<string, unknown>,
-  ) => Promise<ArcjetDecision>;
+  ): Promise<ArcjetDecision>;
 };
 
 export async function protectIfConfigured(
