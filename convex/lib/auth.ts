@@ -13,7 +13,8 @@ export async function getCurrentUserId(ctx: AuthCtx): Promise<string | null> {
     return identity?.subject ?? null;
   }
   const user = await authComponent.safeGetAuthUser(ctx);
-  return user ? String(user._id) : null;
+  if (!user || !user.emailVerified) return null;
+  return String(user._id);
 }
 
 export async function requireCurrentUserId(ctx: AuthCtx): Promise<string> {

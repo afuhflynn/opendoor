@@ -47,9 +47,12 @@ export function SignUpForm() {
         return;
       }
 
-      toast.success("Account created.");
-      router.push(next);
-      router.refresh();
+      toast.success(
+        "Account created. Check your email for a verification code and link.",
+      );
+      router.push(
+        `/verify-email?email=${encodeURIComponent(email.trim())}&next=${encodeURIComponent(next)}`,
+      );
     } catch {
       setError("Could not create account. Please try again.");
     } finally {

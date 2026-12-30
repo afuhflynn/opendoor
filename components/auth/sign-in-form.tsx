@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { isEmailNotVerifiedError } from "@/lib/auth/auth-errors";
 import { authClient } from "@/lib/auth-client";
 
 function safeNext(next: string | null) {
@@ -35,6 +36,17 @@ export function SignInForm() {
       });
 
       if (result.error) {
+        if (isEmailNotVerifiedError(result.error)) {
+          // requireEmailVerification is on: the server sends a fresh
+          // verification code + link and refuses the sign-in.
+          toast.info(
+            "Your email isn't verified yet. Check your inbox for a new code and link.",
+          );
+          router.push(
+            `/verify-email?email=${encodeURIComponent(email.trim())}&next=${encodeURIComponent(next)}`,
+          );
+          return;
+        }
         setError(result.error.message ?? "Could not sign in.");
         return;
       }

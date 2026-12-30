@@ -2,7 +2,7 @@
 
 > Companion to [`BUILD_PLAN.md`](./BUILD_PLAN.md). Check items off as they land.
 > **Target submit:** Jan 3, 2027 · **Hard cutoff:** Jan 4, 2027, 08:59 WAT (07:59 UTC)
-> **Last updated:** 2026-12-30 (P2 landed: full schema, shared contracts, deterministic eligibility engine + ranking, Convex domain functions, rate limiter, seed + convex-test coverage; P1 live index count wired)
+> **Last updated:** 2026-12-30 (P2 landed: full schema, shared contracts, deterministic eligibility engine + ranking, Convex domain functions, rate limiter, seed + convex-test coverage; P1 live index count wired; email verification now requires a 6-digit code AND a verification link, and blocks sign-in until verified)
 
 ## Status snapshot
 
@@ -77,10 +77,10 @@
 **Goal:** A new user can create an account, complete onboarding, and immediately understand they should return in 24 hours.
 
 ### Auth (Better Auth + Convex)
-- [x] Better Auth config (email/password, email verification, password reset) with `@convex-dev/better-auth` (Resend-backed verify/reset callbacks wired; verification required stays off until Resend deliverability confirmed)
+- [x] Better Auth config (email/password, email verification, password reset) with `@convex-dev/better-auth` (Resend-backed verify/reset callbacks wired; email verification is now required: sign-in is refused until the email is verified)
 - [x] `app/api/auth/[...all]/route.ts` proxied to Convex handler; POST wrapped with Arcjet `authAj`
 - [x] Auth pages: `/sign-in`, `/sign-up`, `/forgot-password`, `/reset-password`, `/verify-email` with editorial split layout
-- [x] Email callbacks wired through `lib/notifications/email.ts` (Resend) with branded templates
+- [x] Email callbacks wired through `lib/notifications/email.ts` (Resend) with branded templates; verification emails carry both a 6-digit code (recognized by email clients as a one-time code) and a verification link
 - [x] Sign-out + session handling in user menu; redirect `next` param respected (sign-out button + next param done; full app-shell user menu deferred to P4)
 - [x] Auth guards verified: protected route without cookie → `/sign-in?next=…`; Convex queries reject unauth users (proxy redirect + server token checks + Convex NOT_AUTHENTICATED checks)
 
@@ -376,6 +376,15 @@ Append newest at the bottom. Format: `### YYYY-MM-DD — Phase X` + 2–5 factua
 - Added idempotent internal seed (`convex/seed.ts`) with 16 labeled demo opportunities + demo profile/saved/application/tasks/notification; seeded dev deployment via `npx convex run seed:seedDemoData '{}'` (16 assessments populated). Added live published-index count to onboarding handoff.
 - Validation: `pnpm typecheck` ✅, `pnpm lint` ✅, `pnpm test` ✅ (38 tests across 4 files: profile, security, eligibility engine/ranking, convex-test auth/ownership/seed), `pnpm build` ✅.
 - Files: `convex/schema.ts`, `convex/validators.ts`, `convex/opportunities.ts`, `convex/saved.ts`, `convex/applications.ts`, `convex/notifications.ts`, `convex/eligibility.ts`, `convex/seed.ts`, `convex/profiles.ts`, `convex/lib/auth.ts`, `convex/lib/rateLimit.ts`, `convex/lib/assessments.ts`, `convex/convex.config.ts`, `convex/p2.test.ts`, `lib/contracts/*`, `lib/eligibility/*`, `lib/profile/completeness.ts`, `components/onboarding/onboarding-wizard.tsx`, `tests/unit/eligibility.test.ts`, `vitest.config.mts`, `TODO.md`.
+
+### 2026-12-30 — Email verification (6-digit code + link) + login blocked until verified
+- Enabled `emailAndPassword.requireEmailVerification: true` so `signIn.email` throws `EMAIL_NOT_VERIFIED` for unverified accounts (and `sendOnSignIn: true` resends a fresh code/link on failed sign-in).
+- Added the Better Auth `email-otp` plugin with `overrideDefaultEmailVerification: true`, so sign-up and unverified sign-in go through OTP issuance. OTP: 6 digits, 10-minute expiry, 5 attempts, stored hashed; signup disabled for OTP sign-in.
+- The verification email now contains both a 6-digit code (subject + body + code box) and a link (`/verify-email?email=...&code=...`) that verifies the same code via `authClient.emailOtp.verifyEmail`. The `/verify-email` page auto-verifies token links (legacy), code links, and manual email+code entry, plus a resend action (`authClient.emailOtp.sendVerificationOtp`).
+- Sign-up now routes to `/verify-email?email=...&next=...` (no session is created before verification); sign-in with an unverified account redirects there.
+- Convex identity seam now requires `user.emailVerified` (`convex/lib/auth.ts` `getCurrentUserId`, `convex/auth.ts` `getCurrentUser`), so unverified users cannot read profile/saved/application/notification data even if a stale session exists.
+- Files: `convex/auth.ts`, `convex/lib/auth.ts`, `lib/notifications/email.ts`, `lib/auth/auth-errors.ts`, `lib/auth-client.ts`, `components/auth/sign-up-form.tsx`, `components/auth/sign-in-form.tsx`, `components/auth/verify-email-state.tsx`, `tests/unit/email-verification.test.ts`, `.env.example`.
+- Validation: `pnpm typecheck` ✅, `pnpm lint` ✅, `pnpm test` ✅ (45 tests), `npx convex dev --once` ✅, `pnpm build` ✅ (pending final re-run after doc edits).
 
 ---
 

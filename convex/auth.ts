@@ -1,6 +1,7 @@
 import { createClient, type GenericCtx } from "@convex-dev/better-auth";
 import { convex } from "@convex-dev/better-auth/plugins";
 import { betterAuth } from "better-auth";
+import { emailOTP } from "better-auth/plugins/email-otp";
 import {
   getEmailFromAddress,
   resetPasswordEmailTemplate,
@@ -12,6 +13,7 @@ import { query } from "./_generated/server";
 import authConfig from "./auth.config";
 
 const siteUrl = process.env.SITE_URL ?? "http://localhost:3000";
+const VERIFICATION_EXPIRES_IN_SECONDS = 10 * 60; // 10 minutes for code and link
 
 async function sendResendEmail(payload: {
   to: string;
@@ -62,27 +64,57 @@ export const createAuth = (ctx: GenericCtx<DataModel>) => {
     database: authComponent.adapter(ctx),
     emailAndPassword: {
       enabled: true,
-      requireEmailVerification: false,
+      requireEmailVerification: true,
       sendResetPassword: async ({ user, url }) => {
         const template = resetPasswordEmailTemplate(url);
         await sendResendEmail({ to: user.email, ...template });
       },
     },
     emailVerification: {
-      sendOnSignUp: Boolean(process.env.RESEND_API_KEY),
+      sendOnSignUp: true,
+      sendOnSignIn: true,
       autoSignInAfterVerification: true,
-      sendVerificationEmail: async ({ user, url }) => {
-        const template = verificationEmailTemplate(url);
-        await sendResendEmail({ to: user.email, ...template });
-      },
+      expiresIn: VERIFICATION_EXPIRES_IN_SECONDS,
     },
-    plugins: [convex({ authConfig })],
+    plugins: [
+      emailOTP({
+        otpLength: 6,
+        expiresIn: VERIFICATION_EXPIRES_IN_SECONDS,
+        allowedAttempts: 5,
+        storeOTP: "hashed",
+        disableSignUp: true,
+        overrideDefaultEmailVerification: true,
+        sendVerificationOTP: async ({ email, otp, type }) => {
+          if (type !== "email-verification") {
+            console.warn("[auth] email-otp: skipped unsupported OTP type", {
+              type,
+            });
+            return;
+          }
+          // The email carries BOTH the 6-digit code (recognized by email
+          // clients as a one-time code) and a link that verifies the same
+          // code via the /verify-email page.
+          const url = `${siteUrl}/verify-email?email=${encodeURIComponent(email)}&code=${encodeURIComponent(otp)}`;
+          const template = verificationEmailTemplate({
+            url,
+            code: otp,
+            expiresInMinutes: VERIFICATION_EXPIRES_IN_SECONDS / 60,
+          });
+          await sendResendEmail({ to: email, ...template });
+        },
+      }),
+      convex({ authConfig }),
+    ],
   });
 };
 
 export const getCurrentUser = query({
   args: {},
   handler: async (ctx) => {
-    return authComponent.safeGetAuthUser(ctx);
+    const user = await authComponent.safeGetAuthUser(ctx);
+    // Users must have a verified email before their identity is exposed,
+    // even if a stale session exists.
+    if (!user || !user.emailVerified) return null;
+    return user;
   },
 });
