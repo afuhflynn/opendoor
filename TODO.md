@@ -2,7 +2,7 @@
 
 > Companion to [`BUILD_PLAN.md`](./BUILD_PLAN.md). Check items off as they land.
 > **Target submit:** Jan 3, 2027 · **Hard cutoff:** Jan 4, 2027, 08:59 WAT (07:59 UTC)
-> **Last updated:** 2026-12-30 (P2 landed: full schema, shared contracts, deterministic eligibility engine + ranking, Convex domain functions, rate limiter, seed + convex-test coverage; P1 live index count wired; email verification now requires a 6-digit code AND a verification link, and blocks sign-in until verified)
+> **Last updated:** 2026-12-30 (P2 landed: full schema, shared contracts, deterministic eligibility engine + ranking, Convex domain functions, rate limiter, seed + convex-test coverage; P1 live index count wired; email verification now requires a 6-digit code AND a verification link, and blocks sign-in until verified; Phase 3 plan drafted, Convex dev verified available)
 
 ## Status snapshot
 
@@ -11,7 +11,7 @@
 | P0 — Foundation & guardrails | Dec 29 | Done | Dev boots, build passes, proxy + headers tested, providers wired |
 | P1 — Auth, onboarding & 24h promise | Dec 29–30 | In progress (live smoke pending) | Sign up → onboarding → handoff screen works |
 | P2 — Data model, contracts & eligibility | Dec 30 | Done | Schema + engine tests + seed + assessments |
-| P3 — Firecrawl + Inngest ingestion | Dec 30–31 | Not started | Real URL → published opportunity with evidence |
+| P3 — Firecrawl + Inngest ingestion | Dec 30–31 | Planned (not started; plan drafted) | Real URL → published opportunity with evidence |
 | P4 — Core product UX | Dec 31–Jan 1 | Not started | Browse → detail → save → apply journey complete |
 | P5 — AI copilot + AI Elements | Jan 1 | Not started | Streamed cited chat with tools + approval |
 | P6 — Notifications, Watch, Supermemory | Jan 1–2 | Not started | Reminders, 24h drop, diffs, memory fallback |
@@ -139,6 +139,12 @@
 ## P3 — Research engine: Firecrawl + Inngest (Dec 30–31)
 
 **Goal:** Submit a real opportunity URL and watch it become a structured, evidence-backed record.
+
+**Plan (2026-12-30):** Workstreams, mirroring BUILD_PLAN §10–11:
+1. Inngest + service auth: typed events, serve route (already present), `convex/http.ts` service endpoints with `x-service-secret` check, `lib/security/service-auth.ts`.
+2. Firecrawl layer: `lib/research/firecrawl.ts`, `ssrf.ts`, `planner.ts`, quota guard.
+3. Ingestion pipeline: `lib/ai/provider.ts` + `models.ts` (free-first OpenRouter), `lib/ai/extract-schema.ts`, extraction prompt with untrusted-content delimiters, `ingest-opportunity` function (load → dedupe → scrape → extract → validate → publish/needs_review → emit published), dedupe rules, `/api/opportunities/submit` route (auth + Arcjet + Zod + SSRF), submit URL modal with live ingestion status, `/review` minimal queue.
+4. Verification: ≥2 real URLs → published with evidence; bad URL rejected safely; blocked/ambiguous → needs_review with reason.
 
 ### Inngest
 - [ ] `inngest/client.ts` + typed events from shared contracts
@@ -311,9 +317,10 @@
 | 2026-12-29 | AI SDK 7 + OpenRouter, free-first model chain, paid escalation off by default | Confirmed | `AI_ALLOW_PAID=false` |
 | 2026-12-29 | Deterministic eligibility engine is source of truth; AI only explains/extracts | Confirmed | Three-state outcomes only |
 | 2026-12-29 | 24-hour post-onboarding handoff screen + scheduled match-drop notification | Confirmed | Product requirement from founder |
-| 2026-12-29 | Single watch scheduler owner: Inngest (`WATCH_DRIVER=inngest` default) | Proposed | Avoid double scheduling with Firecrawl Monitor |
-| 2026-12-29 | `/review` access gated by `REVIEWER_EMAILS` allowlist | Proposed | See BUILD_PLAN §20 |
-| 2026-12-29 | Public opportunity detail pages read-only without auth | Proposed | Saving/applying requires auth |
+| 2026-12-29 | Single watch scheduler owner: Inngest (`WATCH_DRIVER=inngest` default) | Confirmed | Avoid double scheduling with Firecrawl Monitor |
+| 2026-12-30 | `/review` access gated by `REVIEWER_EMAILS` allowlist | Confirmed | Resolved during Phase 3 planning; allowlist documented in `.env.example` |
+| 2026-12-30 | Public opportunity detail pages read-only without auth | Confirmed | Saving/applying requires auth |
+| 2026-12-30 | Photon channels: Telegram first; WhatsApp if quick | Confirmed | Optional (P6); degrade to in-app + email when unconfigured |
 | 2026-12-29 | CSP Report-Only first, promote to enforce only if clean | Proposed | See BUILD_PLAN §20 |
 
 ---
@@ -387,10 +394,16 @@ Append newest at the bottom. Format: `### YYYY-MM-DD — Phase X` + 2–5 factua
 - Validation: `pnpm typecheck` ✅, `pnpm lint` ✅, `pnpm test` ✅ (45 tests), `npx convex dev --once` ✅, `pnpm build` ✅ (pending final re-run after doc edits).
 - Live smoke (Next dev on :3000, dev deployment with `RESEND_API_KEY` set): sign-up with a new email → redirected to `/verify-email?email=...&next=/onboarding` (no session); sign-in with those unverified credentials → still on verify page with info toast (sign-in refused); protected `/dashboard` without session → `307 /sign-in?next=%2Fdashboard`; manual verify with a wrong 6-digit code → "That code is incorrect." (client reached the OTP verify endpoint). Real code+link entry still needs the inbox (Resend) since no mailbox is available in this environment.
 
+### 2026-12-30 — Phase 3 plan (planning only)
+- Resolved blockouts: Convex dev available (dev deployment `silent-gazelle-129`; `npx convex dev --once` works); `.env.local` has Firecrawl, Inngest, Resend keys set; OpenRouter, Arcjet, Photon, Supermemory, SERVICE_SECRET still empty.
+- Confirmed open decisions in the Decisions log: `/review` gated by `REVIEWER_EMAILS` allowlist, public read-only opportunity detail pages, Inngest as single watch scheduler, Photon Telegram-first.
+- Drafted Phase 3 plan (Inngest/service auth, Firecrawl layer, ingestion pipeline, verification); no code changes.
+Files: TODO.md.
+
 ---
 
 ## Blockers / questions
 
-- [ ] Convex login available for `npx convex dev`? (If not, scaffold schema/functions locally and wire deployment when credentials are available.)
-- [ ] OpenRouter API key, Firecrawl API key, Arcjet key, Inngest keys, Resend key, Photon key, Supermemory key availability for dev/prod.
-- [ ] Confirm proposed decisions in Decisions log.
+- [x] Convex login available for `npx convex dev` (verified: dev deployment `silent-gazelle-129`; `npx convex dev --once` works)
+- [x] API key availability (dev): Firecrawl ✓, Inngest ✓ (local dev), Resend ✓ (live smoke done); OpenRouter, Arcjet, Photon, Supermemory, SERVICE_SECRET still empty (needed for P3 extraction AI, P5/P6; Arcjet optional in DRY_RUN)
+- [x] Confirm proposed decisions in Decisions log
