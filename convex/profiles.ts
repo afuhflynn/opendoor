@@ -1,4 +1,5 @@
 import { v } from "convex/values";
+import { internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
 import { mutation, query } from "./_generated/server";
 import { recomputeAssessmentsForUser } from "./lib/assessments";
@@ -146,6 +147,16 @@ export const upsert = mutation({
       });
     }
 
+    if (process.env.SUPERMEMORY_API_KEY) {
+      const memory = await ctx.db
+        .query("userMemory")
+        .withIndex("by_user", (q) => q.eq("userId", userId))
+        .first();
+      if (memory) {
+        await ctx.db.patch(memory._id, { status: "pending", context: [] });
+      }
+      await ctx.scheduler.runAfter(0, internal.memory.sync, { userId });
+    }
     await recomputeAssessmentsForUser(ctx, userId, now);
     return profileId;
   },
@@ -196,6 +207,16 @@ export const completeOnboarding = mutation({
       .unique();
     if (existingDraft) await ctx.db.delete(existingDraft._id);
 
+    if (process.env.SUPERMEMORY_API_KEY) {
+      const memory = await ctx.db
+        .query("userMemory")
+        .withIndex("by_user", (q) => q.eq("userId", userId))
+        .first();
+      if (memory) {
+        await ctx.db.patch(memory._id, { status: "pending", context: [] });
+      }
+      await ctx.scheduler.runAfter(0, internal.memory.sync, { userId });
+    }
     await recomputeAssessmentsForUser(ctx, userId, now);
     return { profileId, firstMatchDropAt };
   },
