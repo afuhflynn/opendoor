@@ -233,8 +233,11 @@
   *,
   *::before,
   *::after {
+    /* biome-ignore lint/complexity/noImportantStyles: intentional forced disable of all animation/transitions for users who need reduced motion */
     animation-duration: 0.01ms !important;
+    /* biome-ignore lint/complexity/noImportantStyles: intentional forced disable of all animation/transitions for users who need reduced motion */
     animation-iteration-count: 1 !important;
+    /* biome-ignore lint/complexity/noImportantStyles: intentional forced disable of all animation/transitions for users who need reduced motion */
     transition-duration: 0.01ms !important;
   }
 }
