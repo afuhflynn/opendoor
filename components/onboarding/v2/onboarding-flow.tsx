@@ -36,6 +36,7 @@ export function OnboardingFlow() {
   const opportunityCount = useQuery(api.opportunities.countPublished, {});
   const saveDraft = useMutation(api.profiles.saveDraft);
   const updatePreferences = useMutation(api.notifications.updatePreferences);
+  const createWelcome = useMutation(api.notifications.createWelcome);
 
   const [depth, setDepth] = useState<Depth>("full");
   const [screenId, setScreenId] = useState<ScreenId>("welcome");
@@ -175,6 +176,9 @@ export function OnboardingFlow() {
           timezone: prefs.timezone ?? "UTC",
         }).catch(() => {});
       }
+
+      // Seed the notification inbox so the bell is alive immediately.
+      await createWelcome({}).catch(() => {});
 
       setHandoff({ firstMatchDropAt: res.firstMatchDropAt });
       setScreenId("handoff");

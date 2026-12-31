@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import {
   Popover,
@@ -50,8 +51,26 @@ export function NotificationBell() {
   const notifications = useQuery(api.notifications.listMine, { limit: 20 });
   const markRead = useMutation(api.notifications.markRead);
   const markAllRead = useMutation(api.notifications.markAllRead);
+  const generateReminders = useMutation(api.notifications.generateMyReminders);
+  const [checking, setChecking] = useState(false);
 
   const count = unread ?? 0;
+
+  async function checkReminders() {
+    setChecking(true);
+    try {
+      const created = await generateReminders({});
+      if (created > 0)
+        toast.success(
+          `${created} new deadline reminder${created === 1 ? "" : "s"}.`,
+        );
+      else toast.info("You’re up to date — no new reminders.");
+    } catch {
+      toast.error("Could not check reminders.");
+    } finally {
+      setChecking(false);
+    }
+  }
 
   async function openNotification(notification: Doc<"notifications">) {
     if (notification.readAt === undefined) {
@@ -178,6 +197,17 @@ export function NotificationBell() {
               })}
             </ul>
           )}
+        </div>
+        <div className="border-t border-border p-2">
+          <button
+            type="button"
+            onClick={() => void checkReminders()}
+            disabled={checking}
+            className="flex w-full items-center justify-center gap-2 rounded-xl px-3 py-2 text-xs font-bold text-primary transition-colors hover:bg-primary/10 disabled:opacity-60"
+          >
+            <RefreshCw className={cn("size-3.5", checking && "animate-spin")} />
+            {checking ? "Checking…" : "Check deadline reminders"}
+          </button>
         </div>
       </PopoverContent>
     </Popover>
