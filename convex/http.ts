@@ -141,8 +141,8 @@ http.route({
   handler: serviceRoute(async (ctx, body) => {
     return await ctx.runQuery(internal.ingestion.findDuplicate, {
       canonicalUrl: requireString(body, "canonicalUrl"),
-      title: requireString(body, "title"),
-      organization: requireString(body, "organization"),
+      title: optionalString(body, "title") ?? "",
+      organization: optionalString(body, "organization") ?? "",
       deadlineAt: optionalNumber(body, "deadlineAt"),
     });
   }),
