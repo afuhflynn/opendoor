@@ -36,6 +36,8 @@ export const profileDraftSchema = z.object({
   preferredFunding: z.array(z.string().trim().min(1)).max(20).default([]),
   preferredLocations: z.array(z.string().trim().min(1)).max(30).default([]),
   preferredWorkModes: z.array(z.string().trim().min(1)).max(10).default([]),
+  // Full-vision onboarding long-tail (validated loosely; the flow owns shape).
+  extras: z.record(z.string(), z.unknown()).optional(),
 });
 
 export type ProfileDraft = z.infer<typeof profileDraftSchema>;

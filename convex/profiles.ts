@@ -32,6 +32,7 @@ const profileFields = {
   preferredFunding: v.array(v.string()),
   preferredLocations: v.array(v.string()),
   preferredWorkModes: v.array(v.string()),
+  extras: v.optional(v.any()),
 };
 
 const profileDoc = v.object({
@@ -169,11 +170,13 @@ export const completeOnboarding = mutation({
     const firstMatchDropAt =
       existing?.firstMatchDropAt ?? now + 24 * 60 * 60 * 1000;
     const onboardingCompletedAt = existing?.onboardingCompletedAt ?? now;
+    const extras = args.extras ?? existing?.extras;
 
     let profileId: Id<"profiles">;
     if (existing) {
       await ctx.db.patch(existing._id, {
         ...data,
+        extras,
         onboardingCompletedAt,
         firstMatchDropAt,
         updatedAt: now,
@@ -183,6 +186,7 @@ export const completeOnboarding = mutation({
       profileId = await ctx.db.insert("profiles", {
         userId,
         ...data,
+        extras,
         onboardingCompletedAt,
         firstMatchDropAt,
         createdAt: now,

@@ -42,6 +42,9 @@ export const profileDraftFields = {
   preferredFunding: v.optional(v.array(v.string())),
   preferredLocations: v.optional(v.array(v.string())),
   preferredWorkModes: v.optional(v.array(v.string())),
+  // Full-vision onboarding long-tail (identity/location extras, goals detail,
+  // challenges, social links, referral, communication prefs, experiences).
+  extras: v.optional(v.any()),
 };
 
 const profileFields = {
@@ -63,6 +66,8 @@ const profileFields = {
   preferredFunding: v.array(v.string()),
   preferredLocations: v.array(v.string()),
   preferredWorkModes: v.array(v.string()),
+  // Full-vision onboarding long-tail, validated by Zod at the route boundary.
+  extras: v.optional(v.any()),
 };
 
 const evidenceItem = v.object({
@@ -215,6 +220,9 @@ export default defineSchema({
     userId: v.string(),
     emailEnabled: v.boolean(),
     inAppEnabled: v.boolean(),
+    opportunityAlerts: v.optional(v.boolean()),
+    weeklyDigestEnabled: v.optional(v.boolean()),
+    digestFrequency: v.optional(v.string()),
     telegramEnabled: v.boolean(),
     telegramChatId: v.optional(v.string()),
     whatsappEnabled: v.boolean(),
@@ -224,6 +232,20 @@ export default defineSchema({
     quietHoursEnd: v.optional(v.string()),
     timezone: v.string(),
     unsubscribedAt: v.optional(v.number()),
+  }).index("by_user", ["userId"]),
+
+  profileDocuments: defineTable({
+    userId: v.string(),
+    kind: v.string(),
+    fileName: v.string(),
+    storageId: v.id("_storage"),
+    mimeType: v.string(),
+    sizeBytes: v.number(),
+    status: v.string(),
+    extractedText: v.optional(v.string()),
+    analysis: v.optional(v.any()),
+    confirmedAt: v.optional(v.number()),
+    createdAt: v.number(),
   }).index("by_user", ["userId"]),
 
   researchThreads: defineTable({
