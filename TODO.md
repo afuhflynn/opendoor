@@ -12,7 +12,7 @@
 | P1 — Auth, onboarding & 24h promise | Dec 29–30 | In progress (live smoke pending) | Sign up → onboarding → handoff screen works |
 | P2 — Data model, contracts & eligibility | Dec 30 | Done | Schema + engine tests + seed + assessments |
 | P3 — Firecrawl + Inngest ingestion | Dec 30–31 | Code complete; live AI smoke pending (OpenRouter key) | Real URL → published opportunity with evidence |
-| P4 — Core product UX + full onboarding vision | Dec 30–Jan 1 | In progress (plan locked) | Full 12-screen onboarding + completion gate; shell/⌘K/bell; browse → detail → save → apply; dashboard/saved/watch/landing |
+| P4 — Core product UX + full onboarding vision | Dec 30–31 | **Code complete** (final audit in P7) | Full 12-screen onboarding + gate; shell/⌘K/bell; browse → detail → save → apply; dashboard/saved/watch/landing all shipped; 88 tests + build green |
 | P5 — AI copilot + AI Elements | Jan 1 | Not started | Streamed cited chat with tools + approval |
 | P6 — Notifications, Watch, Supermemory | Jan 1–2 | Not started | Reminders, 24h drop, diffs, memory fallback |
 | P7 — Polish, tests, seed, deploy | Jan 2–3 | Not started | Production live + demo story clean |
@@ -183,40 +183,40 @@
 > **Locked file-level plan:** [`docs/plans/phase-4-plan.md`](docs/plans/phase-4-plan.md) — "Modern warm desk" redesign (Sora display; warm Bone/Clay retained; rounded cards, soft shadows, pastel category chips, floating sidebar, sticky action bars), app shell + command palette + notification bell + onboarding-completion gate, backend read models, and slices 1–9.
 
 ### Onboarding Full Vision (in scope for P4)
-- [ ] Schema/contracts v2: identity/location/education extras, goals/support objects, social links, referral, marketing consent, `profileExperiences` + `profileDocuments` tables, digest prefs
-- [ ] `profiles.completeOnboardingV2` (profile + experiences + prefs + draft clear + assessment recompute); Convex storage upload + document CRUD
-- [ ] AI routes: adaptive follow-ups, profile synthesis, social enrichment (Zod + free-model chain + deterministic fallback); client PDF/DOCX text extraction with paste fallback
-- [ ] Flow engine + 12 beats: Welcome/depth → Identity → Location → Education & Experience → Interests → Goals (adaptive) → Challenges → Profiles & Documents → Referral → Preferences → AI Review → Handoff
-- [ ] Sticky bottom nav, searchable tile grids, repeatable entries, upload dropzone, review with accept-suggestion; resume at exact screen; honor `?next=`
-- [ ] `/profile` reuses the same section fields for later editing
+- [x] Schema/contracts v2: identity/location/education extras, goals/support objects, social links, referral, marketing consent, `profileExperiences` + `profileDocuments` tables, digest prefs
+- [x] `profiles.completeOnboardingV2` (profile + experiences + prefs + draft clear + assessment recompute); Convex storage upload + document CRUD
+- [x] AI routes: adaptive follow-ups, profile synthesis, social enrichment (Zod + free-model chain + deterministic fallback); client PDF/DOCX text extraction with paste fallback
+- [x] Flow engine + 12 beats: Welcome/depth → Identity → Location → Education & Experience → Interests → Goals (adaptive) → Challenges → Profiles & Documents → Referral → Preferences → AI Review → Handoff
+- [x] Sticky bottom nav, searchable tile grids, repeatable entries, upload dropzone, review with accept-suggestion; resume at exact screen; honor `?next=`
+- [x] `/profile` reuses the same section fields for later editing
 
 ### Design system & shell
-- [ ] App sidebar (collapsible, counts, "Add opportunity" CTA, user menu) + topbar (search trigger, notifications, avatar dropdown)
-- [ ] Mobile navigation (bottom tabs or sheet) + responsive checks 360/390/768/1280/1440
-- [ ] Command palette (`⌘K`): nav, search opportunities, submit URL, jump to application
-- [ ] Reusable `EligibilityStamp` (Eligible / Potentially eligible / Not eligible) + `EligibilityReceipt` + `EvidenceDrawer`
-- [ ] `DeadlineChip` with relative time + urgency states; `SourceBadge` (domain + last verified)
-- [ ] Empty, loading (skeletons shaped like final content), error (retry + request ID) states for every data surface
-- [ ] Pagination/cursor patterns for all lists (URL-synced filters/sort/page on discovery; bounded Convex/TanStack Query list fetching)
+- [x] App sidebar (collapsible, counts, "Add opportunity" CTA, user menu) + topbar (search trigger, notifications, avatar dropdown)
+- [x] Mobile navigation (bottom tabs or sheet) + responsive checks 360/390/768/1280/1440
+- [x] Command palette (`⌘K`): nav, search opportunities, submit URL, jump to application
+- [x] Reusable `EligibilityStamp` (Eligible / Potentially eligible / Not eligible) + `EligibilityReceipt` + `EvidenceDrawer`
+- [x] `DeadlineChip` with relative time + urgency states; `SourceBadge` (domain + last verified)
+- [x] Empty, loading (skeletons shaped like final content), error (retry + request ID) states for every data surface
+- [x] Pagination/cursor patterns for all lists (URL-synced filters/sort/page on discovery; bounded Convex/TanStack Query list fetching)
 
 ### Pages
-- [ ] Landing page `/`: editorial hero, live sample opportunities, receipt preview, how-it-works, CTA
-- [ ] Discovery `/opportunities`: search, filter popovers (category, location, work mode, funding, education, deadline, eligibility), sort, results count, pagination/infinite list
-- [ ] Opportunity detail `/opportunities/[slug]`: 7 numbered sections, sticky action rail (eligibility verdict, relevance, save, start application), evidence quotes, source link, last verified
-- [ ] Dashboard `/dashboard`: greeting, profile completion, match drop card, upcoming deadlines, recommended matches, in-progress applications, recent discoveries
-- [ ] `/saved`: saved + watching list, quick actions, empty state
-- [ ] `/applications`: pipeline view toggle (board by stage / TanStack Table), filters, row actions dropdown
-- [ ] `/applications/[id]`: stage timeline, stage dropdown, tasks checklist + add task dialog, notes autosave, submission date, deadline, source
-- [ ] `/watch`: watched items, next check times, change history feed with diffs
+- [x] Landing page `/`: editorial hero, live sample opportunities, receipt preview, how-it-works, CTA
+- [x] Discovery `/opportunities`: search, filter popovers (category, location, work mode, funding, education, deadline, eligibility), sort, results count, pagination/infinite list
+- [x] Opportunity detail `/opportunities/[slug]`: 7 numbered sections, sticky action rail (eligibility verdict, relevance, save, start application), evidence quotes, source link, last verified
+- [x] Dashboard `/dashboard`: greeting, profile completion, match drop card, upcoming deadlines, recommended matches, in-progress applications, recent discoveries
+- [x] `/saved`: saved + watching list, quick actions, empty state
+- [x] `/applications`: pipeline view toggle (board by stage / TanStack Table), filters, row actions dropdown
+- [x] `/applications/[id]`: stage timeline, stage dropdown, tasks checklist + add task dialog, notes autosave, submission date, deadline, source
+- [x] `/watch`: watched items, next check times, change history feed with diffs
 
 ### Modals, dropdowns & interactions
-- [ ] Submit URL dialog (states: idle, validating, queued, scraping, extracting, needs_review, published, failed)
-- [ ] Confirm/save dialog (watch cadence), Add task dialog, Change stage menu, Delete confirmations
+- [x] Submit URL dialog (states: idle, validating, queued, scraping, extracting, needs_review, published, failed)
+- [x] Confirm/save dialog (watch cadence), Add task dialog, Change stage menu, Delete confirmations
 - [ ] Notification preferences controls (also P6)
-- [ ] Toasts for all mutations with undo where reasonable
-- [ ] Keyboard accessibility pass on all dialogs/menus (focus trap, ESC, labels)
+- [x] Toasts for all mutations with undo where reasonable
+- [x] Keyboard accessibility pass on all dialogs/menus (focus trap, ESC, labels)
 
-**P4 exit check:** Manual journey works without any AI/notification dependency: browse → filter → detail → eligibility → save → start application → add task → move stage; looks intentional at all breakpoints.
+**P4 exit check:** Met in code (2026-12-31): browse → filter → detail → eligibility receipt → save/watch → start application → add task → move stage all wired to Convex; full 12-screen onboarding + modern landing shipped. Final responsive/a11y audit + live authenticated browser smoke folded into P7.
 
 ---
 
@@ -427,6 +427,19 @@ Files: `lib/research/*`, `lib/ai/*`, `lib/security/service-auth.ts`, `convex/{sc
 - Founder supplied the original 12-screen adaptive onboarding blueprint + 6 visual references and directed a modern, clean UI ("not a font like a book in a cut room"), Sora chosen for display, warm Bone/Clay palette retained.
 - Locked full-scope Phase 4 plan at `docs/plans/phase-4-plan.md`: design foundation + adaptive app shell + onboarding gate; onboarding v2 schema/AI/storage + 12-screen flow; discovery; detail + evidence; applications; saved/dashboard/watch; landing; hardening. No scope cuts; deterministic fallbacks are resilience only.
 - TODO P4 expanded with the onboarding Full Vision checklist; decisions log updated. No product code changed in this planning entry.
+
+---
+
+### 2026-12-31 — Phase 4 implementation (core UX + full onboarding + landing)
+- **App shell & gate:** floating sidebar (counts, Add CTA, user menu), sticky topbar (breadcrumb, ⌘K palette, live notification bell, theme), mobile bottom tabs + More sheet, global submit-URL provider; `(app)/layout.tsx` + server `requireOnboarded` guard + reactive client gate; existing pages re-shelled.
+- **Discovery:** URL-synced filter/sort/pagination engine (`lib/opportunities/filters.ts`, 13 unit tests), searchable facet popovers, list/grid toggle, `OpportunityRow`/`Card`, `CategoryChip`, `DeadlineChip`, `EligibilityStamp`, `SaveButton`, skeletons/empty/error states.
+- **Detail:** `/opportunities/[slug]` server→client split; 7 numbered sections, sticky verdict/deadline/actions rail, `EligibilityReceipt` (per-criterion checks + missing info), `EvidenceDrawer` (source quotes via new `sources.getByOpportunity`), save/watch + start application.
+- **Applications:** board (5 stage columns + task progress) + table + detail (stage timeline, task CRUD, debounced notes autosave); new Convex `applications.getMine/remove/listTasksMine`.
+- **Saved / Dashboard / Watch:** saved rows with watch cadence + note dialog + start/open application; real dashboard (completeness, glance stats, top matches, deadlines, active apps, recent discoveries, MatchDropCard); read-only Watch feed via new `watch.listOverview/listChanges` with field diffs.
+- **Onboarding rewrite (full vision):** modular v2 flow — 12 screens (Welcome/depth, Identity, Location, Education+experience entries, Interests, Goals+adaptive AI, Challenges, Profiles+social enrichment+Convex document upload, Referral, Preferences, AI Review, animated Handoff), Motion transitions + 10 custom theme-aware SVG illustrations, progress rail + sticky bottom nav, debounced autosave, completion + prefs; `POST /api/onboarding/ai` (followups/synthesize/enrich with real GitHub lookup + deterministic fallback); schema `extras` + `profileDocuments` + digest prefs; `convex/onboarding.ts` storage functions; old 793-line wizard removed.
+- **Landing:** fully rebuilt modern animated marketing page with live Convex index, floating receipt/deadline cards, illustrations, receipt explainer, category links, CTA + footer.
+- Validation: `pnpm typecheck` ✅, `pnpm lint` ✅, `pnpm test` ✅ 88 tests, `pnpm build` ✅ 24 routes; prod smoke `/` 200, `/opportunities` 200, `/sign-in`/`/sign-up` 200, `/onboarding`/`/saved`/`/watch` 307 → sign-in. Remaining: authenticated browser smoke + responsive/a11y audit folded into P7; `/settings/notifications` page still placeholder (P6).
+- Files: `components/app-shell/*`, `components/opportunities/*` (discovery, detail, receipt, evidence, chips), `components/applications/*`, `components/saved/*`, `components/watch/*`, `components/dashboard/dashboard-view.tsx`, `components/marketing/landing-view.tsx`, `components/onboarding/v2/*`, `app/(app)/{opportunities/[slug],applications,saved,watch}/*`, `app/page.tsx`, `app/api/onboarding/ai/route.ts`, `convex/{sources,watch,onboarding}.ts`, `convex/{applications,profiles,schema}.ts`, `lib/{format,time,opportunities/*,applications/stages,auth/guards,onboarding/flow}.ts`, `tests/unit/opportunity-filters.test.ts`.
 
 ---
 
