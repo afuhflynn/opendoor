@@ -3,6 +3,7 @@ import { api } from "@/convex/_generated/api";
 import { inngest } from "@/inngest/client";
 import { authServer } from "@/lib/auth-server";
 import { profileDraftSchema } from "@/lib/contracts/profile";
+import { clampBoundedProfileStrings } from "@/lib/text";
 
 export async function POST(request: NextRequest) {
   if (!authServer) {
@@ -17,13 +18,23 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  const body = await request.json().catch(() => null);
+  const rawBody = await request.json().catch(() => null);
+  // Never block completion on over-long single-line fields: smart-slice them
+  // to their storage limits before validation. Free-form goals are unbounded.
+  const body =
+    rawBody && typeof rawBody === "object"
+      ? clampBoundedProfileStrings(rawBody as Record<string, unknown>)
+      : rawBody;
   const parsed = profileDraftSchema.safeParse(body);
   if (!parsed.success) {
+    const issue = parsed.error.issues[0];
+    const fieldPath = issue?.path?.join(".") || "form";
     return NextResponse.json(
       {
         error: "INVALID_INPUT",
-        message: parsed.error.issues[0]?.message ?? "Invalid profile data.",
+        message: issue
+          ? `${fieldPath}: ${issue.message}`
+          : "Invalid profile data.",
       },
       { status: 400 },
     );

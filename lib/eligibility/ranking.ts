@@ -1,5 +1,6 @@
 import type { RelevanceResult } from "../contracts/eligibility";
 import { calculateProfileCompleteness } from "../profile/completeness";
+import { smartTruncate } from "../text";
 import type { EligibilityOpportunity, EligibilityProfile } from "./engine";
 import {
   educationRank,
@@ -279,7 +280,7 @@ export function scoreRelevance(
   // Career / entrepreneurship goal keywords (10)
   const goalTerms = Array.from(
     new Set([
-      ...meaningfulTokens(profile.careerGoals),
+      ...meaningfulTokens(smartTruncate(profile.careerGoals, 6000)),
       ...(profile.entrepreneurshipInterests ?? []).flatMap((interest) =>
         meaningfulTokens(interest),
       ),

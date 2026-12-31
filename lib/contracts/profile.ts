@@ -23,11 +23,9 @@ export const profileDraftSchema = z.object({
   skills: z.array(z.string().trim().min(1).max(60)).max(30).default([]),
   interests: z.array(z.string().trim().min(1).max(60)).max(30).default([]),
   experienceYears: z.number().min(0).max(60).optional(),
-  careerGoals: z
-    .string()
-    .trim()
-    .min(10, "Tell us a bit more about your goals")
-    .max(1000),
+  // Free-form goals: accept any length. Downstream scoring smart-slices a
+  // bounded window; storage is Convex strings (well within document limits).
+  careerGoals: z.string().trim().min(10, "Tell us a bit more about your goals"),
   entrepreneurshipInterests: z
     .array(z.string().trim().min(1).max(80))
     .max(20)
