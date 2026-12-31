@@ -50,22 +50,31 @@ export async function POST(request: NextRequest) {
     },
   );
 
-  // Emit follow-up event (best-effort; profile completion already persisted).
+  // Emit follow-up events (best-effort; profile completion already persisted).
   try {
     const user = await authServer.fetchAuthQuery(api.auth.getCurrentUser, {});
     const userId = user?._id ? String(user._id) : undefined;
     if (userId) {
-      await inngest.send({
-        name: "opendoor/onboarding.completed",
-        data: {
-          userId,
-          firstMatchDropAt: result.firstMatchDropAt,
-          completedAt: Date.now(),
+      await inngest.send([
+        {
+          name: "opendoor/onboarding.completed",
+          data: {
+            userId,
+            firstMatchDropAt: result.firstMatchDropAt,
+            completedAt: Date.now(),
+          },
         },
-      });
+        {
+          name: "opendoor/profile.updated",
+          data: {
+            userId,
+            updatedAt: Date.now(),
+          },
+        },
+      ]);
     }
   } catch (error) {
-    console.error("[onboarding] failed to emit onboarding.completed", error);
+    console.error("[onboarding] failed to emit onboarding events", error);
   }
 
   return NextResponse.json(result);

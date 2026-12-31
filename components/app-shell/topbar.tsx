@@ -15,7 +15,7 @@ import { api } from "@/convex/_generated/api";
 
 export function Topbar({ onOpenMobileNav }: { onOpenMobileNav: () => void }) {
   const pathname = usePathname();
-  const { openPalette, openSubmit } = useShellActions();
+  const { openPalette } = useShellActions();
   const reviewer = useQuery(api.review.reviewerStatus);
   const crumb = routeBreadcrumb(pathname);
 
@@ -82,15 +82,6 @@ export function Topbar({ onOpenMobileNav }: { onOpenMobileNav: () => void }) {
             onClick={openPalette}
           >
             <Search className="size-5" />
-          </Button>
-
-          <Button
-            onClick={openSubmit}
-            size="sm"
-            className="hidden h-9 rounded-xl px-3.5 text-sm font-semibold sm:inline-flex"
-          >
-            <Plus className="size-4" strokeWidth={2.6} />
-            Add
           </Button>
 
           <NotificationBell />

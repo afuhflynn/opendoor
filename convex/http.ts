@@ -185,4 +185,93 @@ http.route({
   }),
 });
 
+http.route({
+  path: "/service/matches/top",
+  method: "POST",
+  handler: serviceRoute(async (ctx, body) => {
+    return await ctx.runQuery(internal.service.getTopMatchesForUser, {
+      userId: requireString(body, "userId"),
+      limit: optionalNumber(body, "limit"),
+    });
+  }),
+});
+
+http.route({
+  path: "/service/matches/recompute-user",
+  method: "POST",
+  handler: serviceRoute(async (ctx, body) => {
+    return await ctx.runMutation(internal.service.recomputeForUser, {
+      userId: requireString(body, "userId"),
+    });
+  }),
+});
+
+http.route({
+  path: "/service/matches/recompute-opportunity",
+  method: "POST",
+  handler: serviceRoute(async (ctx, body) => {
+    return await ctx.runMutation(internal.service.recomputeForOpportunity, {
+      opportunityId: requireString(
+        body,
+        "opportunityId",
+      ) as Id<"opportunities">,
+    });
+  }),
+});
+
+http.route({
+  path: "/service/profiles/completed",
+  method: "POST",
+  handler: serviceRoute(async (ctx, body) => {
+    return await ctx.runQuery(internal.service.listCompletedProfiles, {
+      limit: optionalNumber(body, "limit"),
+    });
+  }),
+});
+
+http.route({
+  path: "/service/watch/due",
+  method: "POST",
+  handler: serviceRoute(async (ctx, body) => {
+    return await ctx.runQuery(internal.service.listDueWatchSources, {
+      limit: optionalNumber(body, "limit"),
+    });
+  }),
+});
+
+http.route({
+  path: "/service/watch/record",
+  method: "POST",
+  handler: serviceRoute(async (ctx, body) => {
+    return await ctx.runMutation(internal.service.recordWatchCheck, {
+      sourceId: requireString(body, "sourceId") as Id<"opportunitySources">,
+      contentHash: optionalString(body, "contentHash"),
+      changed: body.changed === true,
+      changeSummary: optionalString(body, "changeSummary"),
+    });
+  }),
+});
+
+http.route({
+  path: "/service/notifications/create",
+  method: "POST",
+  handler: serviceRoute(async (ctx, body) => {
+    const type = requireString(body, "type") as
+      | "deadline_soon"
+      | "new_match"
+      | "source_changed"
+      | "match_drop_ready"
+      | "onboarding_followup"
+      | "system";
+    return await ctx.runMutation(internal.service.createNotificationInternal, {
+      userId: requireString(body, "userId"),
+      type,
+      title: requireString(body, "title"),
+      body: requireString(body, "body"),
+      href: optionalString(body, "href"),
+      dedupeKey: optionalString(body, "dedupeKey"),
+    });
+  }),
+});
+
 export default http;

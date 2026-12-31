@@ -1,7 +1,7 @@
 "use client";
 
 import { useQuery } from "convex/react";
-import { Plus } from "lucide-react";
+
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Button } from "@/components/ui/button";
@@ -9,12 +9,10 @@ import { api } from "@/convex/_generated/api";
 import { cn } from "@/lib/utils";
 import { BrandWordmark } from "./brand";
 import { isNavActive, NAV_ITEMS } from "./nav-config";
-import { useShellActions } from "./shell-context";
 import { UserMenu } from "./user-menu";
 
 export function Sidebar() {
   const pathname = usePathname();
-  const { openSubmit } = useShellActions();
 
   const saved = useQuery(api.saved.listMine);
   const applications = useQuery(api.applications.listMine);
@@ -40,16 +38,6 @@ export function Sidebar() {
       <div className="flex h-full flex-col overflow-hidden rounded-3xl border border-sidebar-border bg-sidebar shadow-soft">
         <div className="px-5 pt-5 pb-4">
           <BrandWordmark href="/dashboard" />
-        </div>
-
-        <div className="px-3 pb-2">
-          <Button
-            onClick={openSubmit}
-            className="h-11 w-full rounded-2xl text-[15px] font-semibold shadow-soft transition-transform duration-150 hover:-translate-y-0.5"
-          >
-            <Plus className="size-[18px]" strokeWidth={2.6} />
-            Add opportunity
-          </Button>
         </div>
 
         <nav

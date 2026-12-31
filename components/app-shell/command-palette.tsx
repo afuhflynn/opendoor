@@ -7,7 +7,6 @@ import {
   Compass,
   Eye,
   LayoutDashboard,
-  Plus,
 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -23,7 +22,6 @@ import { api } from "@/convex/_generated/api";
 import { stageMeta } from "@/lib/applications/stages";
 import { categoryLabel, categoryMeta } from "@/lib/opportunities/category-ui";
 import { NAV_ITEMS } from "./nav-config";
-import { useShellActions } from "./shell-context";
 
 const QUICK_LINKS = [
   { href: "/dashboard", label: "Go to dashboard", icon: LayoutDashboard },
@@ -41,7 +39,7 @@ export function CommandPalette({
   onOpenChange: (open: boolean) => void;
 }) {
   const router = useRouter();
-  const { openSubmit } = useShellActions();
+
   const [query, setQuery] = useState("");
   const term = query.trim();
 
@@ -59,11 +57,6 @@ export function CommandPalette({
   function go(href: string) {
     close();
     router.push(href);
-  }
-
-  function submitUrl() {
-    close();
-    openSubmit();
   }
 
   const pageMatches = NAV_ITEMS.filter(
@@ -94,10 +87,6 @@ export function CommandPalette({
           {term.length < 2 ? (
             <>
               <CommandGroup heading="Quick actions">
-                <CommandItem value="action-submit" onSelect={submitUrl}>
-                  <Plus className="size-4 text-primary" />
-                  <span>Submit an opportunity URL</span>
-                </CommandItem>
                 {QUICK_LINKS.map((link) => (
                   <CommandItem
                     key={link.href}
@@ -169,10 +158,6 @@ export function CommandPalette({
               </CommandGroup>
 
               <CommandGroup heading="Pages & actions">
-                <CommandItem value="action-submit-2" onSelect={submitUrl}>
-                  <Plus className="size-4 text-primary" />
-                  <span>Submit “{term}” as a URL</span>
-                </CommandItem>
                 {pageMatches.map((item) => (
                   <CommandItem
                     key={item.href}
