@@ -278,3 +278,42 @@ export const deleteTask = mutation({
     return null;
   },
 });
+
+export const getMine = query({
+  args: { applicationId: v.id("applications") },
+  returns: v.union(applicationWithOpportunity, v.null()),
+  handler: async (ctx, args) => {
+    const userId = await getCurrentUserId(ctx);
+    if (!userId) return null;
+    const application = await ctx.db.get(args.applicationId);
+    if (!application || application.userId !== userId) return null;
+    const opportunity = await ctx.db.get(application.opportunityId);
+    return { application, opportunity: opportunity ?? null };
+  },
+});
+
+export const remove = mutation({
+  args: { applicationId: v.id("applications") },
+  returns: v.null(),
+  handler: async (ctx, args) => {
+    const userId = await requireCurrentUserId(ctx);
+    const application = await ctx.db.get(args.applicationId);
+    if (!application || application.userId !== userId) return null;
+    await ctx.db.delete(args.applicationId);
+    return null;
+  },
+});
+
+export const listTasksMine = query({
+  args: {},
+  returns: v.array(applicationTaskDoc),
+  handler: async (ctx) => {
+    const userId = await getCurrentUserId(ctx);
+    if (!userId) return [];
+    return await ctx.db
+      .query("applicationTasks")
+      .withIndex("by_user_due", (q) => q.eq("userId", userId))
+      .order("asc")
+      .collect();
+  },
+});
