@@ -1,5 +1,5 @@
 import { Supermemory } from "supermemory";
-import { stripControlCharacters } from "@/lib/text";
+import { stripControlCharacters } from "../text";
 
 /**
  * Supermemory v5 read-only helper for Research Copilot context.
