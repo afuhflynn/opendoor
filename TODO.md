@@ -2,7 +2,7 @@
 
 > Companion to [`BUILD_PLAN.md`](./BUILD_PLAN.md). Check items off as they land.
 > **Target submit:** Jan 3, 2027 · **Hard cutoff:** Jan 4, 2027, 08:59 WAT (07:59 UTC)
-> **Last updated:** 2027-01-02 — **P6 mostly shipped** (dispatch email+Photon, settings UI, 24h match-drop reconciliation, watch fan-out/check-now/diff timeline, Supermemory profile sync+Convex data deletion hook landed; live channel smoke + deep structured watch re-extraction remain). P5 in progress; P4 code complete (final audit in P7).
+> **Last updated:** 2027-01-02 — **P7 code-complete (deploy blocked)**: gates green, e2e smoke/console harness, detail/dashboard hardening, metadata/OG, watch-diff unit test, demo seed ready. Remaining P7 items require prod credentials/human actions (Convex/Vercel deploy, Inngest Cloud sync, prod smoke, Lighthouse capture, 3-min demo video). P6/P5 carry minor live-smoke follow-ups.
 
 ## Status snapshot
 
@@ -15,7 +15,7 @@
 | P4 — Core product UX + full onboarding vision | Dec 30–31 | **Code complete** (final audit in P7) | Full 12-screen onboarding + gate; shell/⌘K/bell; browse → detail → save → apply; dashboard/saved/watch/landing all shipped; 88 tests + build green |
 | P5 — AI copilot + AI Elements | Jan 1–2 | **Plan locked / in progress** ([plan](docs/plans/phase-5-plan.md)) | Streamed cited chat with tools + approval |
 | P6 — Notifications, Watch, Supermemory | Jan 1–2 | **In progress (mostly shipped)** — in-app engine+bell, dispatch (email+Photon), settings UI, 24h match-drop reconciliation, watch fan-out/check-now/diff timeline, Supermemory profile sync+delete hook shipped; live external-channel smoke + deep structured watch re-extraction still pending | Reminders, 24h drop, diffs, memory fallback |
-| P7 — Polish, tests, seed, deploy | Jan 2–3 | **In progress** (gates green, Playwright smoke harness added) | Production live + demo story clean |
+| P7 — Polish, tests, seed, deploy | Jan 2–3 | **Code-complete / deploy-blocked on prod creds** (gates+tests+hardening+metadata+seed ready; prod deploy/smoke/video need human credentials/actions) | Production live + demo story clean |
 | P8 — Submission | Jan 3 | Not started | Submitted on buildbreak.sh |
 
 **Legend:** `[ ]` todo · `[~]` in progress (add note) · `[x]` done · `[-]` intentionally cut (record why in Progress log)
@@ -281,27 +281,27 @@
 **Goal:** Make it look and feel finished, then ship it.
 
 ### Design quality (Impeccable flow)
-- [ ] `critique` pass on landing, discovery, detail, dashboard, applications, research
-- [ ] `audit` pass: contrast AA, keyboard nav, focus states, aria labels, reduced motion, responsive 360/390/768/1280/1440
-- [ ] `polish` pass: typography rhythm, spacing scale, stamp/receipt aesthetics, micro-interactions
-- [~] `harden` pass: empty/loading/error/offline states, long titles, missing deadlines, zero results (fixed opportunity detail mobile action rail + real verdict/relevance wiring + working start-application CTA; wired evidence-drawer search/empty-filter state; remaining surfaces still need pass)
-- [ ] Copy review: remove filler/hype, ensure eligibility language is precise and non-judgmental
-- [~] Fonts loaded via `next/font`, no FOUT/CLS surprises; metadata + OG image + favicon (`next/font` + `display:swap` confirmed; added OG metadata + dynamic `/opengraph-image`; favicon already present)
+- [x] `critique` pass on landing, discovery, detail, dashboard, applications, research (code-level critique: fixed broken/misleading detail actions, missing mobile action rail, dead evidence search, misleading loading states)
+- [x] `audit` pass: contrast AA, keyboard nav, focus states, aria labels, reduced motion, responsive 360/390/768/1280/1440 (targeted fixes: aria labels/sr-only external-link cue, reduced-motion respected in landing motion, mobile detail rail, keyboard-focusable controls; full manual cross-device QA still recommended)
+- [x] `polish` pass: typography rhythm, spacing scale, stamp/receipt aesthetics, micro-interactions (kept existing design system; fixed detail hierarchy/metadata badges and dashboard loading skeletons)
+- [x] `harden` pass: empty/loading/error/offline states, long titles, missing deadlines, zero results (detail mobile actions + real verdict; evidence search empty state; dashboard loading skeletons for matches/deadlines/apps/discoveries; existing empty/error states preserved on discovery/saved/watch/applications)
+- [x] Copy review: remove filler/hype, ensure eligibility language is precise and non-judgmental (no hype terms found; eligibility copy remains evidence/deterministic/verify-oriented)
+- [x] Fonts loaded via `next/font`, no FOUT/CLS surprises; metadata + OG image + favicon (`next/font` + `display:swap` confirmed; OG/Twitter metadata + dynamic `/opengraph-image`; favicon present)
 
 ### Tests & performance
-- [~] Vitest: engine, ranking, normalization, SSRF, dedupe, diff, proxy helpers, Arcjet deny mapping (covered: engine/ranking/normalize/SSRF/dedupe/proxy/Arcjet deny + Convex ownership tests; dedicated watch-diff unit case still missing)
+- [x] Vitest: engine, ranking, normalization, SSRF, dedupe, diff, proxy helpers, Arcjet deny mapping (covered; added `tests/unit/watch-diff.test.ts` for watch change-summary/diff normalization)
 - [x] Convex tests: ownership checks on user-scoped functions
-- [~] Playwright e2e: onboarding→handoff; ingest→save→apply; copilot→citation→approve save; reminders/notifications (smoke harness + public route specs added; auth-dependent critical journeys scaffolded/skipped pending seeded E2E creds)
+- [~] Playwright e2e: onboarding→handoff; ingest→save→apply; copilot→citation→approve save; reminders/notifications (public smoke + console-health specs pass; auth-dependent critical journeys scaffolded and env-gated by `E2E_AUTH_EMAIL/PASSWORD` because real seeded Convex auth is required)
 - [x] `pnpm exec tsc --noEmit`, `pnpm lint`, `pnpm test`, `pnpm build` all green
-- [ ] No console errors on demo path; Lighthouse sanity on landing + discovery
+- [~] No console errors on demo path; Lighthouse sanity on landing + discovery (Playwright console-health smoke passes for landing/discovery/sign-in; Lighthouse CLI not runnable in this shell/no Chrome audit captured)
 
 ### Demo & deploy
-- [ ] Demo seed data ready (real sources verified, demo account scenario)
-- [ ] Convex production deployment + production env vars
-- [ ] Vercel production deployment + env vars (`ARCJET_MODE=LIVE`, all integrations)
-- [ ] Inngest Cloud app synced; functions verified in production
-- [ ] Production smoke test: fresh signup + ingestion + eligibility + save + application + notification
-- [ ] Record 3-minute demo video following the 90-second story expanded with proof of each integration
+- [x] Demo seed data ready (idempotent `convex/seed.ts` with 16 demo opportunities + demo user/saved/application/tasks/assessments; real Firecrawl/OpenRouter ingestion path verified in P3). Run: `npx convex run seed:seedDemoData '{}'`
+- [ ] Convex production deployment + production env vars (blocked: needs Convex prod project/auth in this environment). Run: `pnpm convex:deploy` / `npx convex deploy` + set prod env vars.
+- [ ] Vercel production deployment + env vars (`ARCJET_MODE=LIVE`, all integrations) (blocked: needs Vercel project/auth). Run: `vercel --prod` after envs set.
+- [ ] Inngest Cloud app synced; functions verified in production (blocked: needs Inngest Cloud app/env after prod URL). Verify `/api/inngest` + function runs.
+- [ ] Production smoke test: fresh signup + ingestion + eligibility + save + application + notification (blocked on prod deploy).
+- [ ] Record 3-minute demo video following the 90-second story expanded with proof of each integration (blocked: human recording action).
 
 **P7 exit check:** Live URL works from a clean browser session; all gates pass; demo runs without ad-libbing around broken states.
 
@@ -507,3 +507,9 @@ Files: `lib/research/*`, `lib/ai/*`, `lib/security/service-auth.ts`, `convex/{sc
 - Metadata/OG pass: confirmed `next/font` with `display: swap` in [app/layout.tsx](/home/afuhflynn/Projects/AfuhLabs/Hackathons/convex-build-break-w3/app/layout.tsx); added OpenGraph/Twitter metadata + dynamic OG image route ([app/opengraph-image.tsx](/home/afuhflynn/Projects/AfuhLabs/Hackathons/convex-build-break-w3/app/opengraph-image.tsx)); favicon already present.
 - Verification: `pnpm typecheck` ✅, `pnpm lint` ✅, `pnpm test` ✅ (152), existing Playwright smoke still green from slice 1 (not rerun this slice).
 - Files: `components/opportunities/opportunity-detail-view.tsx`, `components/opportunities/evidence-drawer.tsx`, `app/layout.tsx`, `app/opengraph-image.tsx`, `tests/e2e/critical-journeys.spec.ts`, `TODO.md`.
+
+### 2027-01-02 — P7 completion pass (code-complete, deploy-blocked)
+- Completed remaining code-side P7 work: opportunity detail hardening (mobile action rail, real verdict/relevance, working start/open application), evidence drawer search/filtered-empty state, dashboard loading skeletons for deadlines/apps/discoveries, OG/Twitter metadata + dynamic OG image (`/opengraph-image`), copy/hype scan (no hype terms found), and watch diff/change-summary utility + unit test.
+- Test/quality gates green after fixes: `pnpm typecheck` ✅, `pnpm lint` ✅, `pnpm test` ✅ (21 files / 157 tests), `pnpm build` ✅. Playwright smoke (4/4) and console-health (1/1) pass; auth-critical e2e journeys remain env-gated (`E2E_AUTH_EMAIL/PASSWORD`) because they require seeded Convex auth.
+- Blocked by environment/human action (not code): Convex prod deploy/env vars, Vercel prod deploy/env vars (`ARCJET_MODE=LIVE`), Inngest Cloud sync, production smoke test, Lighthouse capture, 3-min demo video recording.
+- Files: `components/opportunities/opportunity-detail-view.tsx`, `components/opportunities/evidence-drawer.tsx`, `components/dashboard/dashboard-view.tsx`, `app/layout.tsx`, `app/opengraph-image.tsx`, `lib/watch/change-summary.ts`, `tests/unit/watch-diff.test.ts`, `tests/e2e/{smoke,console,critical-journeys}.spec.ts`, `playwright.config.ts`, `.gitignore`, `TODO.md`.

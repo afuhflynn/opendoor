@@ -258,7 +258,15 @@ export function DashboardView({ profile }: { profile: Profile | null }) {
               actionLabel="Watch"
             />
             <div className="rounded-2xl border border-border bg-card p-3 shadow-soft">
-              {upcomingDeadlines.length === 0 ? (
+              {opportunities === undefined ||
+              saved === undefined ||
+              applications === undefined ? (
+                <div className="space-y-2 p-2">
+                  {["dl1", "dl2", "dl3"].map((key) => (
+                    <Skeleton key={key} className="h-12 w-full rounded-xl" />
+                  ))}
+                </div>
+              ) : upcomingDeadlines.length === 0 ? (
                 <p className="px-2 py-6 text-center text-sm text-muted-foreground">
                   Save opportunities to track their deadlines here.
                 </p>
@@ -295,7 +303,13 @@ export function DashboardView({ profile }: { profile: Profile | null }) {
               actionLabel="Pipeline"
             />
             <div className="space-y-2">
-              {activeApplications.length === 0 ? (
+              {applications === undefined ? (
+                <div className="space-y-2">
+                  {["a1", "a2"].map((key) => (
+                    <Skeleton key={key} className="h-16 w-full rounded-2xl" />
+                  ))}
+                </div>
+              ) : activeApplications.length === 0 ? (
                 <div className="rounded-2xl border border-dashed border-border bg-card/50 p-5 text-center text-sm text-muted-foreground">
                   No active applications.
                 </div>
@@ -338,25 +352,40 @@ export function DashboardView({ profile }: { profile: Profile | null }) {
           actionHref="/opportunities"
           actionLabel="Explore all"
         />
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          {recentDiscoveries.map((opp) => (
-            <Link
-              key={opp._id}
-              href={`/opportunities/${opp.slug}`}
-              className="group flex flex-col rounded-2xl border border-border bg-card p-4 shadow-soft transition-all hover:-translate-y-0.5 hover:border-primary/30 hover:shadow-float"
-            >
-              <span className="font-mono text-[9.5px] uppercase tracking-[0.16em] text-muted-foreground">
-                {opp.organization}
-              </span>
-              <h3 className="mt-1 line-clamp-2 font-display text-[15px] font-bold leading-snug tracking-tight group-hover:text-primary">
-                {opp.title}
-              </h3>
-              <div className="mt-auto pt-3">
-                <DeadlineChip opportunity={opp} />
-              </div>
-            </Link>
-          ))}
-        </div>
+        {opportunities === undefined ? (
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            {["d1", "d2", "d3", "d4"].map((key) => (
+              <Skeleton key={key} className="h-32 w-full rounded-2xl" />
+            ))}
+          </div>
+        ) : recentDiscoveries.length === 0 ? (
+          <EmptyPanel
+            title="No opportunities indexed yet"
+            body="When opportunities are published, the newest discoveries appear here."
+            href="/opportunities"
+            cta="Browse opportunities"
+          />
+        ) : (
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            {recentDiscoveries.map((opp) => (
+              <Link
+                key={opp._id}
+                href={`/opportunities/${opp.slug}`}
+                className="group flex flex-col rounded-2xl border border-border bg-card p-4 shadow-soft transition-all hover:-translate-y-0.5 hover:border-primary/30 hover:shadow-float"
+              >
+                <span className="font-mono text-[9.5px] uppercase tracking-[0.16em] text-muted-foreground">
+                  {opp.organization}
+                </span>
+                <h3 className="mt-1 line-clamp-2 font-display text-[15px] font-bold leading-snug tracking-tight group-hover:text-primary">
+                  {opp.title}
+                </h3>
+                <div className="mt-auto pt-3">
+                  <DeadlineChip opportunity={opp} />
+                </div>
+              </Link>
+            ))}
+          </div>
+        )}
       </section>
     </div>
   );

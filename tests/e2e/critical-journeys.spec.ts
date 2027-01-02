@@ -29,9 +29,11 @@ test.describe("critical journeys (authenticated)", () => {
   });
 
   test("browse -> save -> apply path is reachable", async ({ page }) => {
+    const e = email ?? "";
+    const p = password ?? "";
     await page.goto("/sign-in");
-    await page.getByLabel("Email").fill(email!);
-    await page.getByLabel("Password", { exact: true }).fill(password!);
+    await page.getByLabel("Email").fill(e);
+    await page.getByLabel("Password", { exact: true }).fill(p);
     await page.getByRole("button", { name: "Sign in", exact: true }).click();
     await page.goto("/opportunities");
     await expect(
