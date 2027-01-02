@@ -21,13 +21,40 @@ const sora = Sora({
   display: "swap",
 });
 
+const siteUrl =
+  process.env.NEXT_PUBLIC_SITE_URL ??
+  process.env.SITE_URL ??
+  "http://localhost:3000";
+
 export const metadata: Metadata = {
+  metadataBase: new URL(siteUrl),
   title: {
     default: "OpenDoor — Opportunities actually open to you",
     template: "%s · OpenDoor",
   },
   description:
     "OpenDoor discovers scholarships, fellowships, grants and roles for African students and builders, explains eligibility with evidence from the source, and helps you act before the deadline.",
+  applicationName: "OpenDoor",
+  icons: {
+    icon: "/favicon.ico",
+  },
+  openGraph: {
+    type: "website",
+    siteName: "OpenDoor",
+    title: "OpenDoor — Opportunities actually open to you",
+    description:
+      "Evidence-backed opportunity discovery for African students and builders. See why you qualify, then act before the deadline.",
+    images: [
+      { url: "/opengraph-image", width: 1200, height: 630, alt: "OpenDoor" },
+    ],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "OpenDoor — Opportunities actually open to you",
+    description:
+      "Evidence-backed opportunity discovery for African students and builders.",
+    images: ["/opengraph-image"],
+  },
 };
 
 async function AuthenticatedProviders({

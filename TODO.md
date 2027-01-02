@@ -284,9 +284,9 @@
 - [ ] `critique` pass on landing, discovery, detail, dashboard, applications, research
 - [ ] `audit` pass: contrast AA, keyboard nav, focus states, aria labels, reduced motion, responsive 360/390/768/1280/1440
 - [ ] `polish` pass: typography rhythm, spacing scale, stamp/receipt aesthetics, micro-interactions
-- [ ] `harden` pass: empty/loading/error/offline states, long titles, missing deadlines, zero results
+- [~] `harden` pass: empty/loading/error/offline states, long titles, missing deadlines, zero results (fixed opportunity detail mobile action rail + real verdict/relevance wiring + working start-application CTA; wired evidence-drawer search/empty-filter state; remaining surfaces still need pass)
 - [ ] Copy review: remove filler/hype, ensure eligibility language is precise and non-judgmental
-- [ ] Fonts loaded via `next/font`, no FOUT/CLS surprises; metadata + OG image + favicon
+- [~] Fonts loaded via `next/font`, no FOUT/CLS surprises; metadata + OG image + favicon (`next/font` + `display:swap` confirmed; added OG metadata + dynamic `/opengraph-image`; favicon already present)
 
 ### Tests & performance
 - [~] Vitest: engine, ranking, normalization, SSRF, dedupe, diff, proxy helpers, Arcjet deny mapping (covered: engine/ranking/normalize/SSRF/dedupe/proxy/Arcjet deny + Convex ownership tests; dedicated watch-diff unit case still missing)
@@ -500,3 +500,10 @@ Files: `lib/research/*`, `lib/ai/*`, `lib/security/service-auth.ts`, `convex/{sc
 - Added Playwright harness (`playwright.config.ts`, `pnpm start` webServer on port 3210) + public smoke e2e (`tests/e2e/smoke.spec.ts`: landing CTA, sign-in form, opportunities discovery surface, protected-route redirect) — 4/4 passing. Added skipped scaffold for auth-dependent critical journeys (`tests/e2e/critical-journeys.spec.ts`, env-gated by `E2E_AUTH_EMAIL/PASSWORD`).
 - Updated P7 TODO checklist to reflect verified gates/coverage honestly (diff-focused unit case and full authenticated e2e journeys still pending). Added Playwright artifacts to `.gitignore`.
 - Files: `playwright.config.ts`, `tests/e2e/smoke.spec.ts`, `tests/e2e/critical-journeys.spec.ts`, `.gitignore`, `TODO.md`.
+
+### 2027-01-02 — P7 hardening/metadata (slice 2)
+- Hardened opportunity detail ([components/opportunities/opportunity-detail-view.tsx](/home/afuhflynn/Projects/AfuhLabs/Hackathons/convex-build-break-w3/components/opportunities/opportunity-detail-view.tsx)): mobile action rail now visible (was desktop-only), wired real eligibility verdict/relevance from `api.eligibility.getForOpportunity`, fixed broken watch action, made Start/Open application functional (creates app + routes), added external-link/sr-only cues and demo/verification badges.
+- Hardened evidence drawer ([components/opportunities/evidence-drawer.tsx](/home/afuhflynn/Projects/AfuhLabs/Hackathons/convex-build-break-w3/components/opportunities/evidence-drawer.tsx)): connected search input (was dead), added filtered-empty state and accessible label.
+- Metadata/OG pass: confirmed `next/font` with `display: swap` in [app/layout.tsx](/home/afuhflynn/Projects/AfuhLabs/Hackathons/convex-build-break-w3/app/layout.tsx); added OpenGraph/Twitter metadata + dynamic OG image route ([app/opengraph-image.tsx](/home/afuhflynn/Projects/AfuhLabs/Hackathons/convex-build-break-w3/app/opengraph-image.tsx)); favicon already present.
+- Verification: `pnpm typecheck` ✅, `pnpm lint` ✅, `pnpm test` ✅ (152), existing Playwright smoke still green from slice 1 (not rerun this slice).
+- Files: `components/opportunities/opportunity-detail-view.tsx`, `components/opportunities/evidence-drawer.tsx`, `app/layout.tsx`, `app/opengraph-image.tsx`, `tests/e2e/critical-journeys.spec.ts`, `TODO.md`.

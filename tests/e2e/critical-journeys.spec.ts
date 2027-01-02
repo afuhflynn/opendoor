@@ -15,9 +15,11 @@ test.describe("critical journeys (authenticated)", () => {
   test.skip(!hasAuth, "Set E2E_AUTH_EMAIL and E2E_AUTH_PASSWORD to run.");
 
   test("onboarding -> handoff -> dashboard 24h card", async ({ page }) => {
+    const e = email ?? "";
+    const p = password ?? "";
     await page.goto("/sign-in");
-    await page.getByLabel("Email").fill(email!);
-    await page.getByLabel("Password", { exact: true }).fill(password!);
+    await page.getByLabel("Email").fill(e);
+    await page.getByLabel("Password", { exact: true }).fill(p);
     await page.getByRole("button", { name: "Sign in", exact: true }).click();
     await expect(page).toHaveURL(/\/(dashboard|onboarding)/);
     // Full onboarding completion is account-state dependent; this smoke checks the
@@ -32,7 +34,11 @@ test.describe("critical journeys (authenticated)", () => {
     await page.getByLabel("Password", { exact: true }).fill(password!);
     await page.getByRole("button", { name: "Sign in", exact: true }).click();
     await page.goto("/opportunities");
-    await expect(page.getByRole("heading", { name: /find the doors actually open to you/i })).toBeVisible();
+    await expect(
+      page.getByRole("heading", {
+        name: /find the doors actually open to you/i,
+      }),
+    ).toBeVisible();
     await page.goto("/applications");
     await expect(page).toHaveURL(/\/applications/);
   });

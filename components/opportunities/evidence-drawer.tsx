@@ -2,6 +2,7 @@
 
 import { useQuery } from "convex/react";
 import { ExternalLink, Quote, Search } from "lucide-react";
+import { useState } from "react";
 import {
   Sheet,
   SheetContent,
@@ -26,12 +27,22 @@ export function EvidenceDrawer({
   onFieldChange: (field: string | null) => void;
   opportunity: Doc<"opportunities">;
 }) {
+  const [q, setQ] = useState("");
   const source = useQuery(api.sources.getByOpportunity, {
     opportunityId: opportunity._id,
   });
 
   const rows = source?.[0];
-  const grouped = useFieldGroups(rows?.evidence ?? []);
+  const evidence = (rows?.evidence ?? []).filter((item) => {
+    if (!q.trim()) return true;
+    const needle = q.toLowerCase();
+    return (
+      item.field.toLowerCase().includes(needle) ||
+      item.quote.toLowerCase().includes(needle) ||
+      item.value.toLowerCase().includes(needle)
+    );
+  });
+  const grouped = useFieldGroups(evidence);
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
@@ -46,11 +57,17 @@ export function EvidenceDrawer({
         </SheetDescription>
 
         <div className="flex items-center justify-between border-b border-border px-5 py-4">
-          <Search className="size-4 shrink-0 text-muted-foreground" />
+          <Search
+            className="size-4 shrink-0 text-muted-foreground"
+            aria-hidden="true"
+          />
           <input
             type="text"
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
             placeholder="Search quotes…"
-            className="flex-1 border-0 bg-transparent text-sm focus:ring-0 pl-2"
+            aria-label="Search evidence quotes"
+            className="flex-1 border-0 bg-transparent pl-2 text-sm outline-none focus:ring-0"
           />
         </div>
 
@@ -66,11 +83,17 @@ export function EvidenceDrawer({
                 No evidence quotes recorded for this record.
               </p>
             </div>
+          ) : evidence.length === 0 ? (
+            <div className="p-8 text-center text-muted-foreground">
+              <Quote className="mx-auto size-8 opacity-30" />
+              <p className="mt-3">No quotes match “{q.trim()}”.</p>
+            </div>
           ) : (
             <>
               <p className="mx-auto mt-4 mb-3 flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-muted-foreground">
-                {rows.evidence.length} evidence quote
-                {rows.evidence.length === 1 ? "" : "s"}
+                {evidence.length} evidence quote
+                {evidence.length === 1 ? "" : "s"}
+                {q.trim() ? ` matching “${q.trim()}”` : ""}
               </p>
               <div className="space-y-2">
                 {grouped.map((group) => (
