@@ -8,6 +8,7 @@ export const EVENT_NAMES = {
   matchDropReady: "opendoor/match.drop.ready",
   watchRefresh: "opendoor/watch.refresh",
   deepResearchRequested: "opendoor/deep-research.requested",
+  notificationRequested: "opendoor/notification.requested",
 } as const;
 
 export const onboardingCompletedEventSchema = z.object({
@@ -66,4 +67,25 @@ export const deepResearchRequestedEventSchema = z.object({
 
 export type DeepResearchRequestedEvent = z.infer<
   typeof deepResearchRequestedEventSchema
+>;
+
+export const notificationRequestedEventSchema = z.object({
+  notificationId: z.string().min(1),
+  userId: z.string().min(1),
+  type: z.enum([
+    "deadline_soon",
+    "new_match",
+    "source_changed",
+    "match_drop_ready",
+    "onboarding_followup",
+    "system",
+  ]),
+  title: z.string().min(1),
+  body: z.string().min(1),
+  href: z.string().optional(),
+  dedupeKey: z.string().optional(),
+});
+
+export type NotificationRequestedEvent = z.infer<
+  typeof notificationRequestedEventSchema
 >;

@@ -264,11 +264,20 @@ export const notificationType = v.union(
   v.literal("system"),
 );
 
+export const notificationDelivery = v.object({
+  email: v.optional(v.union(v.literal("pending"), v.literal("sent"), v.literal("skipped"), v.literal("failed"))),
+  photon: v.optional(v.union(v.literal("pending"), v.literal("sent"), v.literal("skipped"), v.literal("failed"))),
+  emailSentAt: v.optional(v.number()),
+  photonSentAt: v.optional(v.number()),
+});
+
 export const notificationMetadata = v.object({
   opportunityId: v.optional(v.id("opportunities")),
   applicationId: v.optional(v.id("applications")),
   ingestionJobId: v.optional(v.id("ingestionJobs")),
   extra: v.optional(v.string()),
+  dedupeKey: v.optional(v.string()),
+  delivery: v.optional(notificationDelivery),
 });
 
 export const applicationWithOpportunity = v.object({

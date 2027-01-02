@@ -3,6 +3,7 @@ import { inngest } from "@/inngest/client";
 import {
   deepResearch,
   discoverOpportunities,
+  dispatchNotification,
   ingestOpportunity,
   matchUsers,
   onboardingFollowup,
@@ -18,5 +19,6 @@ export const { GET, POST, PUT } = serve({
     discoverOpportunities,
     watchRefresh,
     deepResearch,
+    dispatchNotification,
   ],
 });

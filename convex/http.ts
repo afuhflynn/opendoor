@@ -274,4 +274,39 @@ http.route({
   }),
 });
 
+http.route({
+  path: "/service/notifications/pending",
+  method: "POST",
+  handler: serviceRoute(async (ctx, body) => {
+    const limit = optionalNumber(body, "limit");
+    return await ctx.runQuery(internal.service.listNotificationsForDispatch, {
+      limit,
+    });
+  }),
+});
+
+http.route({
+  path: "/service/notifications/dispatch-context",
+  method: "POST",
+  handler: serviceRoute(async (ctx, body) => {
+    const notificationId = requireString(body, "notificationId") as Id<"notifications">;
+    return await ctx.runAction(internal.notificationDispatch.getDispatchContext, {
+      notificationId,
+    });
+  }),
+});
+
+http.route({
+  path: "/service/notifications/mark-delivery",
+  method: "POST",
+  handler: serviceRoute(async (ctx, body) => {
+    return await ctx.runMutation(internal.service.markNotificationDelivery, {
+      notificationId: requireString(body, "notificationId") as Id<"notifications">,
+      channel: requireString(body, "channel") as "email" | "photon",
+      status: requireString(body, "status") as "pending" | "sent" | "skipped" | "failed",
+      reason: optionalString(body, "reason"),
+    });
+  }),
+});
+
 export default http;

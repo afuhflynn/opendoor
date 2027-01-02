@@ -193,3 +193,68 @@ export const createNotificationInternal = internalMutation({
     return { id, deduped: false as const };
   },
 });
+
+export const getNotificationById = internalQuery({
+  args: { notificationId: v.id("notifications") },
+  handler: async (ctx, args) => {
+    return await ctx.db.get(args.notificationId);
+  },
+});
+
+export const getNotificationPrefs = internalQuery({
+  args: { userId: v.string() },
+  handler: async (ctx, args) => {
+    return await ctx.db
+      .query("notificationPreferences")
+      .withIndex("by_user", (q) => q.eq("userId", args.userId))
+      .unique();
+  },
+});
+
+export const markNotificationDelivery = internalMutation({
+  args: {
+    notificationId: v.id("notifications"),
+    channel: v.union(v.literal("email"), v.literal("photon")),
+    status: v.union(
+      v.literal("pending"),
+      v.literal("sent"),
+      v.literal("skipped"),
+      v.literal("failed"),
+    ),
+    reason: v.optional(v.string()),
+  },
+  handler: async (ctx, args) => {
+    const row = await ctx.db.get(args.notificationId);
+    if (!row) return { ok: false as const };
+    const prev = (row.metadata ?? {}) as any;
+    const delivery = { ...(prev.delivery ?? {}) };
+    delivery[args.channel] = args.status;
+    if (args.status === "sent") {
+      delivery[args.channel === "email" ? "emailSentAt" : "photonSentAt"] = Date.now();
+    }
+    if (args.reason) {
+      delivery[`${args.channel}Reason`] = args.reason;
+    }
+    await ctx.db.patch(args.notificationId, {
+      metadata: { ...prev, delivery },
+    });
+    return { ok: true as const };
+  },
+});
+
+export const listNotificationsForDispatch = internalQuery({
+  args: { limit: v.optional(v.number()) },
+  handler: async (ctx, args) => {
+    const limit = Math.min(Math.max(args.limit ?? 20, 1), 100);
+    const cutoff = Date.now() - 2 * 60 * 60 * 1000; // only recent notifications
+    const rows = await ctx.db.query("notifications").order("desc").take(200);
+    return rows
+      .filter((n) => {
+        const d = (n.metadata as any)?.delivery;
+        // needs dispatch if no email delivery recorded yet and it's recent
+        return !d?.email && n.createdAt >= cutoff;
+      })
+      .slice(0, limit)
+      .map((n) => ({ _id: n._id, userId: n.userId, type: n.type, title: n.title }));
+  },
+});
