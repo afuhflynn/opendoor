@@ -50,6 +50,7 @@ const APPROVAL_TOOL_NAMES = {
   saveOpportunity: "user-approval",
   createApplication: "user-approval",
   addApplicationTask: "user-approval",
+  deepResearch: "user-approval",
 } as const;
 
 function chatError(
@@ -265,11 +266,14 @@ export async function POST(request: NextRequest) {
     today: new Date(),
   });
 
+  const deepResearchEnabled = webResearchEnabled;
   const tools = createCopilotTools({
     fetchQuery: auth.fetchAuthQuery,
     fetchMutation: auth.fetchAuthMutation,
     citations: citationRegistry,
-    flags: { webResearchEnabled },
+    userId,
+    threadId,
+    flags: { webResearchEnabled, deepResearchEnabled },
   });
 
   // 7. Validate + convert client messages against the current tool schemas.

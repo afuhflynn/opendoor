@@ -9,6 +9,7 @@ export const TOOL_LABELS: Record<string, string> = {
   checkMyEligibility: "Checked eligibility",
   listUpcomingDeadlines: "Upcoming deadlines",
   webResearch: "Web search",
+  deepResearch: "Queued deep research",
   saveOpportunity: "Saved opportunity",
   createApplication: "Started application",
   addApplicationTask: "Added task",
@@ -18,6 +19,7 @@ export const APPROVAL_REQUIRED_TOOLS = [
   "saveOpportunity",
   "createApplication",
   "addApplicationTask",
+  "deepResearch",
 ] as const;
 
 export type ApprovalRequiredTool = (typeof APPROVAL_REQUIRED_TOOLS)[number];

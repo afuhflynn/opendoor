@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
+import { toolNameForPart } from "@/lib/ai/citations";
 import { cn } from "@/lib/utils";
 
 /** Structural subset of a `tool-*` / `dynamic-tool` UI part used here. */
@@ -61,8 +62,9 @@ function actionMeta(part: ApprovalToolPart): ActionMeta {
   const input = inputRecord(part);
   const slug = asString(input.slug, 120);
   const title = asString(input.title, 160);
+  const toolName = toolNameForPart(part);
 
-  switch (part.toolName) {
+  switch (toolName) {
     case "saveOpportunity":
       return {
         title: "Save this opportunity?",
@@ -87,10 +89,17 @@ function actionMeta(part: ApprovalToolPart): ActionMeta {
         href: "/applications",
         hrefLabel: "Open applications",
       };
+    case "deepResearch":
+      return {
+        title: "Run deep research?",
+        confirm:
+          "Queue a Firecrawl Agent deep-research run for this request. It may use external web credits and results are unverified until ingested.",
+        icon: ShieldQuestion,
+      };
     default:
       return {
         title: "Approve this action?",
-        confirm: `Allow the Copilot to run ${part.toolName ?? "this action"}.`,
+        confirm: `Allow the Copilot to run ${toolName === "tool" ? "this action" : toolName}.`,
         icon: ShieldQuestion,
       };
   }

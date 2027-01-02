@@ -7,6 +7,7 @@ export const EVENT_NAMES = {
   opportunityPublished: "opendoor/opportunity.published",
   matchDropReady: "opendoor/match.drop.ready",
   watchRefresh: "opendoor/watch.refresh",
+  deepResearchRequested: "opendoor/deep-research.requested",
 } as const;
 
 export const onboardingCompletedEventSchema = z.object({
@@ -54,3 +55,15 @@ export const matchDropReadyEventSchema = z.object({
 });
 
 export type MatchDropReadyEvent = z.infer<typeof matchDropReadyEventSchema>;
+
+export const deepResearchRequestedEventSchema = z.object({
+  userId: z.string().min(1),
+  query: z.string().trim().min(3).max(500),
+  threadId: z.string().min(1).optional(),
+  requestId: z.string().min(1).optional(),
+  maxCredits: z.number().int().min(1).max(50).optional(),
+});
+
+export type DeepResearchRequestedEvent = z.infer<
+  typeof deepResearchRequestedEventSchema
+>;

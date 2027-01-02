@@ -12,11 +12,13 @@ import {
   Globe,
   ListChecks,
   Loader2,
+  Radar,
   Search,
   Wrench,
   XCircle,
 } from "lucide-react";
 import { useState } from "react";
+import { toolNameForPart } from "@/lib/ai/citations";
 import { getToolLabel } from "@/lib/ai/tool-labels";
 import { cn } from "@/lib/utils";
 import { ApprovalCard, type ApprovalToolPart } from "./approval-card";
@@ -30,6 +32,7 @@ const TOOL_ICONS: Record<string, typeof Search> = {
   checkMyEligibility: ClipboardCheck,
   listUpcomingDeadlines: CalendarClock,
   webResearch: Globe,
+  deepResearch: Radar,
   saveOpportunity: Bookmark,
   createApplication: Briefcase,
   addApplicationTask: ListChecks,
@@ -39,6 +42,7 @@ const GATED_TOOLS = new Set([
   "saveOpportunity",
   "createApplication",
   "addApplicationTask",
+  "deepResearch",
 ]);
 
 export function isToolTracePart(part: {
@@ -50,10 +54,9 @@ export function isToolTracePart(part: {
   );
 }
 
-function toolName(part: ToolTracePart): string {
-  if (part.toolName) return part.toolName;
-  if (part.type.startsWith("tool-")) return part.type.slice("tool-".length);
-  return "tool";
+/** Resolve the tool name for both static (`tool-<name>`) and dynamic parts. */
+function resolveToolName(part: ToolTracePart): string {
+  return toolNameForPart(part);
 }
 
 function asRecord(value: unknown): Record<string, unknown> | null {
@@ -164,7 +167,7 @@ function ToolCallRow({
   onRespond: (approvalId: string, approved: boolean) => void;
 }) {
   const [open, setOpen] = useState(false);
-  const name = toolName(part);
+  const name = resolveToolName(part);
   const Icon = TOOL_ICONS[name] ?? Wrench;
   const summary = summarizeToolPart(part);
   const hasDetails =
@@ -308,7 +311,7 @@ export function ToolTrace({
         <div className="space-y-1.5">
           {parts.map((part, index) => (
             <ToolCallRow
-              key={part.toolCallId ?? `${toolName(part)}-${index}`}
+              key={part.toolCallId ?? `${resolveToolName(part)}-${index}`}
               part={part}
               onRespond={onRespond}
             />

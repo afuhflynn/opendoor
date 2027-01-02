@@ -238,3 +238,143 @@ export async function batchScrape(
     return { url: unique[index], error: error.message };
   });
 }
+
+// ---------------------------------------------------------------------------
+// Deep research (Firecrawl Agent API) — gated by RESEARCH_AGENT_ENABLED.
+// ---------------------------------------------------------------------------
+
+export const deepResearchLeadSchema = z.object({
+  title: z.string().trim().min(1).max(200),
+  organization: z.string().trim().max(200).optional(),
+  url: z.string().url(),
+  summary: z.string().trim().max(500).optional(),
+  deadline: z.string().trim().max(120).optional(),
+  location: z.string().trim().max(120).optional(),
+  funding: z.string().trim().max(200).optional(),
+});
+export type DeepResearchLead = z.infer<typeof deepResearchLeadSchema>;
+
+export const deepResearchResultSchema = z.object({
+  query: z.string(),
+  leads: z.array(deepResearchLeadSchema).max(12),
+  notes: z.string().max(1000).optional(),
+});
+export type DeepResearchResult = z.infer<typeof deepResearchResultSchema>;
+
+function normalizeAgentLeads(raw: unknown): DeepResearchLead[] {
+  const root = isRecord(raw) ? raw : {};
+  const candidates = Array.isArray(root.leads)
+    ? root.leads
+    : Array.isArray(root.opportunities)
+      ? root.opportunities
+      : Array.isArray(root.results)
+        ? root.results
+        : Array.isArray(raw)
+          ? raw
+          : [];
+
+  const leads: DeepResearchLead[] = [];
+  for (const item of candidates) {
+    if (!isRecord(item)) continue;
+    const url = pickString(item.url, item.link, item.applicationUrl);
+    if (!url) continue;
+    let parsedUrl: URL;
+    try {
+      parsedUrl = new URL(url);
+    } catch {
+      continue;
+    }
+    if (parsedUrl.protocol !== "http:" && parsedUrl.protocol !== "https:") {
+      continue;
+    }
+    const parsed = deepResearchLeadSchema.safeParse({
+      title: pickString(item.title, item.name) ?? parsedUrl.hostname,
+      organization: pickString(item.organization, item.org, item.provider),
+      url: parsedUrl.toString(),
+      summary: pickString(item.summary, item.description, item.snippet),
+      deadline: pickString(item.deadline, item.deadlineDate, item.closesAt),
+      location: pickString(item.location, item.country, item.eligibility),
+      funding: pickString(item.funding, item.fundingType, item.amount),
+    });
+    if (parsed.success) leads.push(parsed.data);
+    if (leads.length >= 12) break;
+  }
+  return leads;
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+/**
+ * Run Firecrawl Agent for an open-ended opportunity research request.
+ * Returns normalized, untrusted leads (URLs + snippets) — callers must treat
+ * them as external leads, not verified catalogue facts.
+ */
+export async function runDeepResearchAgent(
+  query: string,
+  options: { maxCredits?: number; timeoutSeconds?: number } = {},
+): Promise<DeepResearchResult> {
+  if (process.env.RESEARCH_AGENT_ENABLED !== "true") {
+    throw new FirecrawlError(
+      "not_configured",
+      "Deep research is disabled (RESEARCH_AGENT_ENABLED is not true).",
+    );
+  }
+  try {
+    const fc = getFirecrawlClient();
+    const response = await fc.agent({
+      prompt:
+        "Find real, currently relevant opportunities matching this request. " +
+        "Return only opportunities with a direct application or official information URL. " +
+        "Prefer official/primary sources. Do not invent deadlines or eligibility. " +
+        `Request: ${query}`,
+      schema: {
+        type: "object",
+        properties: {
+          leads: {
+            type: "array",
+            items: {
+              type: "object",
+              properties: {
+                title: { type: "string" },
+                organization: { type: "string" },
+                url: { type: "string" },
+                summary: { type: "string" },
+                deadline: { type: "string" },
+                location: { type: "string" },
+                funding: { type: "string" },
+              },
+              required: ["title", "url"],
+            },
+          },
+          notes: { type: "string" },
+        },
+        required: ["leads"],
+      },
+      model: "spark-2",
+      maxCredits: options.maxCredits ?? 25,
+      timeout: options.timeoutSeconds ?? 120,
+      pollInterval: 2,
+    });
+
+    const payload = (response ?? {}) as unknown as Record<string, unknown>;
+    const data = payload.data ?? payload;
+    const leads = normalizeAgentLeads(data);
+    const notes = isRecord(data)
+      ? pickString(data.notes, data.summary)
+      : undefined;
+    return deepResearchResultSchema.parse({
+      query,
+      leads,
+      ...(notes ? { notes: sanitizeText(notes, 1000) } : {}),
+    });
+  } catch (error) {
+    throw classifyError(error);
+  }
+}
+
+function sanitizeText(value: unknown, max: number): string {
+  if (typeof value !== "string") return "";
+  return value.replace(/\s+/g, " ").trim().slice(0, max);
+}

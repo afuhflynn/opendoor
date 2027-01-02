@@ -143,8 +143,8 @@ export function ResearchMessage({
               size="xs"
               onClick={onRegenerate}
               className={cn(
-                "h-7 gap-1.5 px-2 text-xs text-muted-foreground opacity-0 transition-opacity",
-                "focus-visible:opacity-100 group-hover/assistant:opacity-100",
+                "h-7 gap-1.5 px-2 text-xs text-muted-foreground transition-opacity",
+                "lg:opacity-0 lg:focus-visible:opacity-100 lg:group-hover/assistant:opacity-100",
               )}
             >
               <RefreshCw className="size-3" />

@@ -2,6 +2,8 @@ import { tool } from "ai";
 import type { FunctionReference, FunctionReturnType } from "convex/server";
 import { z } from "zod";
 import { api } from "@/convex/_generated/api";
+import { inngest } from "@/inngest/client";
+import { EVENT_NAMES } from "@/lib/contracts/events";
 import {
   fundingTypeSchema,
   locationScopeSchema,
@@ -38,8 +40,11 @@ export type CopilotToolDeps = {
   fetchQuery: CopilotFetchQuery;
   fetchMutation: CopilotFetchMutation;
   citations: CitationRegistry;
+  userId?: string;
+  threadId?: string;
   flags?: {
     webResearchEnabled?: boolean;
+    deepResearchEnabled?: boolean;
   };
 };
 
@@ -182,6 +187,24 @@ export const addApplicationTaskInputSchema = z.object({
     .describe(
       "Optional due date as ISO date YYYY-MM-DD, ISO timestamp, or Unix epoch milliseconds.",
     ),
+});
+
+export const deepResearchInputSchema = z.object({
+  query: z
+    .string()
+    .trim()
+    .min(3)
+    .max(500)
+    .describe(
+      "A specific open-ended research request (for example: 'fully funded robotics fellowships for Cameroonian undergraduates in 2027').",
+    ),
+  maxCredits: z
+    .number()
+    .int()
+    .min(1)
+    .max(50)
+    .optional()
+    .describe("Optional Firecrawl Agent credit cap (default 25, max 50)."),
 });
 
 // ---------------------------------------------------------------------------
@@ -1114,6 +1137,43 @@ export function createCopilotTools(deps: CopilotToolDeps) {
       }),
   });
 
+  const deepResearchEnabled =
+    deps.flags?.deepResearchEnabled === true && typeof deps.userId === "string";
+
+  const deepResearch = tool({
+    description:
+      "Queue a deep web research run (Firecrawl Agent API) for an open-ended opportunity request. Use only when catalogue/web search is insufficient. Results are unverified external leads and may take time to be ingested; never present them as catalogue facts. Requires user approval.",
+    inputSchema: deepResearchInputSchema,
+    execute: async (input) =>
+      runTool("deepResearch", async () => {
+        if (!deepResearchEnabled || !deps.userId) {
+          return toolError(
+            "NOT_ENABLED",
+            "Deep research is not enabled. Use searchOpportunities or webResearch instead.",
+          );
+        }
+        await fetchMutation(api.research.consumeMyQuota, {
+          period: "day",
+          cost: 3,
+        });
+        await inngest.send({
+          name: EVENT_NAMES.deepResearchRequested,
+          data: {
+            userId: deps.userId,
+            query: sanitizeText(input.query, 500),
+            ...(deps.threadId ? { threadId: deps.threadId } : {}),
+            requestId: crypto.randomUUID(),
+            ...(input.maxCredits ? { maxCredits: input.maxCredits } : {}),
+          },
+        });
+        return {
+          queued: true as const,
+          query: sanitizeText(input.query, 500),
+          note: "Deep research was queued in the background. New leads, if found, will appear in the catalogue after ingestion and review. Do not claim results yet.",
+        };
+      }),
+  });
+
   return {
     searchOpportunities,
     getOpportunity,
@@ -1123,6 +1183,7 @@ export function createCopilotTools(deps: CopilotToolDeps) {
     createApplication,
     addApplicationTask,
     ...(webResearchEnabled ? { webResearch } : {}),
+    ...(deepResearchEnabled ? { deepResearch } : {}),
   };
 }
 

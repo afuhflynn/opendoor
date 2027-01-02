@@ -51,13 +51,16 @@ describe("tool labels and approvals", () => {
       "saveOpportunity",
       "createApplication",
       "addApplicationTask",
+      "deepResearch",
     ]);
     expect(isApprovalRequiredTool("saveOpportunity")).toBe(true);
+    expect(isApprovalRequiredTool("deepResearch")).toBe(true);
     expect(isApprovalRequiredTool("searchOpportunities")).toBe(false);
   });
 
   it("returns friendly labels and humanizes unknown tools", () => {
     expect(getToolLabel("getOpportunity")).toBe("Looked up opportunity");
+    expect(getToolLabel("deepResearch")).toBe("Queued deep research");
     expect(getToolLabel("someNewTool")).toBe("Some New Tool");
   });
 });

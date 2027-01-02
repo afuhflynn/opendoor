@@ -1,3 +1,4 @@
+export { deepResearch } from "./deep-research";
 export { discoverOpportunities } from "./discover-opportunities";
 export { ingestOpportunity } from "./ingest-opportunity";
 export { matchUsers } from "./match-users";

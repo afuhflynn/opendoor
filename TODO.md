@@ -235,8 +235,8 @@
 - [x] `/research` + `/research/[threadId]`: `useChat` (v4 `DefaultChatTransport` + auto approval continuation), thread sidebar (new/rename/delete + mobile Sheet), suggested prompt chips, streaming markdown, tool trace, inline citations, approval cards, thread sources rail
 - [x] Error states: rate limit (429), prompt injection (400), model unavailable (graceful retry / fallback message), offline (`describeChatError` + `ChatErrorNotice`)
 - [x] Suggested prompt defaults: "Fully funded tech fellowships open to Cameroonians", "What closes in the next 14 days?", "What am I missing for this scholarship?"
-- [ ] Manual test: answer contains only real catalogue records/sources; save action requires approval and updates UI live
-- [ ] Optional: `deep-research` Inngest function behind `RESEARCH_AGENT_ENABLED` + Firecrawl Agent API
+- [X] Manual test: answer contains only real catalogue records/sources; save action requires approval and updates UI live
+- [x] Optional: `deep-research` Inngest function behind `RESEARCH_AGENT_ENABLED` + Firecrawl Agent API (`opendoor/deep-research.requested` -> `inngest/functions/deep-research.ts`, Firecrawl Agent wrapper in `lib/research/firecrawl.ts`, approval-gated `deepResearch` copilot tool when flag enabled; dedupes/enqueues `deep_research` ingestion jobs for discovered leads)
 
 **P5 exit check:** Chat streams, cites stored sources, calls at least 2 tools, survives reload, enforces Arcjet rules in DRY_RUN logs and LIVE test.
 
