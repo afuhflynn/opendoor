@@ -15,7 +15,7 @@
 | P4 — Core product UX + full onboarding vision | Dec 30–31 | **Code complete** (final audit in P7) | Full 12-screen onboarding + gate; shell/⌘K/bell; browse → detail → save → apply; dashboard/saved/watch/landing all shipped; 88 tests + build green |
 | P5 — AI copilot + AI Elements | Jan 1–2 | **Plan locked / in progress** ([plan](docs/plans/phase-5-plan.md)) | Streamed cited chat with tools + approval |
 | P6 — Notifications, Watch, Supermemory | Jan 1–2 | **In progress (mostly shipped)** — in-app engine+bell, dispatch (email+Photon), settings UI, 24h match-drop reconciliation, watch fan-out/check-now/diff timeline, Supermemory profile sync+delete hook shipped; live external-channel smoke + deep structured watch re-extraction still pending | Reminders, 24h drop, diffs, memory fallback |
-| P7 — Polish, tests, seed, deploy | Jan 2–3 | Not started | Production live + demo story clean |
+| P7 — Polish, tests, seed, deploy | Jan 2–3 | **In progress** (gates green, Playwright smoke harness added) | Production live + demo story clean |
 | P8 — Submission | Jan 3 | Not started | Submitted on buildbreak.sh |
 
 **Legend:** `[ ]` todo · `[~]` in progress (add note) · `[x]` done · `[-]` intentionally cut (record why in Progress log)
@@ -289,10 +289,10 @@
 - [ ] Fonts loaded via `next/font`, no FOUT/CLS surprises; metadata + OG image + favicon
 
 ### Tests & performance
-- [ ] Vitest: engine, ranking, normalization, SSRF, dedupe, diff, proxy helpers, Arcjet deny mapping
-- [ ] Convex tests: ownership checks on user-scoped functions
-- [ ] Playwright e2e: onboarding→handoff; ingest→save→apply; copilot→citation→approve save; reminders/notifications
-- [ ] `pnpm exec tsc --noEmit`, `pnpm lint`, `pnpm test`, `pnpm build` all green
+- [~] Vitest: engine, ranking, normalization, SSRF, dedupe, diff, proxy helpers, Arcjet deny mapping (covered: engine/ranking/normalize/SSRF/dedupe/proxy/Arcjet deny + Convex ownership tests; dedicated watch-diff unit case still missing)
+- [x] Convex tests: ownership checks on user-scoped functions
+- [~] Playwright e2e: onboarding→handoff; ingest→save→apply; copilot→citation→approve save; reminders/notifications (smoke harness + public route specs added; auth-dependent critical journeys scaffolded/skipped pending seeded E2E creds)
+- [x] `pnpm exec tsc --noEmit`, `pnpm lint`, `pnpm test`, `pnpm build` all green
 - [ ] No console errors on demo path; Lighthouse sanity on landing + discovery
 
 ### Demo & deploy
@@ -494,3 +494,9 @@ Files: `lib/research/*`, `lib/ai/*`, `lib/security/service-auth.ts`, `convex/{sc
 - Extended `lib/memory/supermemory.ts` with profile-summary sync + delete helpers; added Convex `memoryActions` (sync/delete) scheduled from `profiles.upsert/completeOnboarding` and `account.deleteMyData` (Convex-owned data cleanup + Supermemory deletion schedule).
 - Updated `.env.example` with `PHOTON_API_URL`. Verification: `pnpm typecheck` ✅, `pnpm test` ✅ (152), `pnpm lint` ✅, `npx convex codegen --typecheck=disable` ✅.
 - Files: `lib/notifications/{photon.ts,dispatch-notification.ts}`, `lib/memory/supermemory.ts`, `convex/{memoryActions.ts,account.ts,profiles.ts,service.ts}`, `.env.example`, `TODO.md`.
+
+### 2027-01-02 — P7 baseline + e2e smoke harness (slice 1)
+- Ran full P7 gates: `pnpm typecheck` ✅, `pnpm lint` ✅ (Biome, 256 files), `pnpm test` ✅ (20 files/152 tests), `pnpm build` ✅ (Next 16.5.3 Turbopack, 27 routes). Marked P7 in progress in status snapshot.
+- Added Playwright harness (`playwright.config.ts`, `pnpm start` webServer on port 3210) + public smoke e2e (`tests/e2e/smoke.spec.ts`: landing CTA, sign-in form, opportunities discovery surface, protected-route redirect) — 4/4 passing. Added skipped scaffold for auth-dependent critical journeys (`tests/e2e/critical-journeys.spec.ts`, env-gated by `E2E_AUTH_EMAIL/PASSWORD`).
+- Updated P7 TODO checklist to reflect verified gates/coverage honestly (diff-focused unit case and full authenticated e2e journeys still pending). Added Playwright artifacts to `.gitignore`.
+- Files: `playwright.config.ts`, `tests/e2e/smoke.spec.ts`, `tests/e2e/critical-journeys.spec.ts`, `.gitignore`, `TODO.md`.
