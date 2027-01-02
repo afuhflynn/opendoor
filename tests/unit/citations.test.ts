@@ -4,6 +4,7 @@ import {
   citationMapForMessage,
   citationsFromToolOutput,
   collectCitations,
+  linkifyCitationMarkers,
   resolveCitation,
   splitCitationMarkers,
   toolNameForPart,
@@ -58,6 +59,28 @@ describe("citation marker parsing", () => {
     expect(resolveCitation("2", { "2": citation })).toEqual(citation);
     expect(resolveCitation("[99]", map)).toBeUndefined();
     expect(resolveCitation("[abc]", map)).toBeUndefined();
+  });
+});
+
+describe("linkifyCitationMarkers", () => {
+  it("turns bare markers into internal citation links", () => {
+    expect(linkifyCitationMarkers("Closes soon [1] and see [12].")).toBe(
+      "Closes soon [1](#opendoor-citation-1) and see [12](#opendoor-citation-12).",
+    );
+  });
+
+  it("leaves existing markdown links untouched", () => {
+    const markdown = "See [1](https://example.org) for details.";
+    expect(linkifyCitationMarkers(markdown)).toBe(markdown);
+  });
+
+  it("does not rewrite markers inside inline or fenced code", () => {
+    const markdown =
+      "Use `arr[0]` not [1];\n\n```\nconst x = [2];\n```\n\nDone [3].";
+    const result = linkifyCitationMarkers(markdown);
+    expect(result).toContain("`arr[0]`");
+    expect(result).toContain("const x = [2];");
+    expect(result).toContain("[3](#opendoor-citation-3)");
   });
 });
 

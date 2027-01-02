@@ -125,6 +125,35 @@ export type ToolPartLike = {
   state?: string;
 };
 
+const CITATION_LINK_PATTERN = /\[(\d{1,3})\](?!\()/g;
+
+/**
+ * Turn bare `[n]` citation markers into internal citation links
+ * (`[n](#opendoor-citation-n)`) so the Markdown renderer can map them to
+ * hover/popover cards. Markers inside fenced or inline code are left alone,
+ * and existing Markdown links with numeric labels are not double-wrapped.
+ */
+export function linkifyCitationMarkers(markdown: string): string {
+  if (!markdown || markdown.indexOf("[") === -1) return markdown;
+
+  const transformPlain = (text: string): string =>
+    text.replace(CITATION_LINK_PATTERN, "[$1](#opendoor-citation-$1)");
+
+  const transformSegment = (segment: string): string => {
+    // Preserve inline code spans verbatim.
+    return segment
+      .split(/(`+[^`\n]*?`+)/g)
+      .map((piece, index) => (index % 2 === 1 ? piece : transformPlain(piece)))
+      .join("");
+  };
+
+  // Preserve fenced code blocks verbatim.
+  return markdown
+    .split(/(```[\s\S]*?```|~~~[\s\S]*?~~~)/g)
+    .map((piece, index) => (index % 2 === 1 ? piece : transformSegment(piece)))
+    .join("");
+}
+
 export function toolNameForPart(part: ToolPartLike): string {
   if (typeof part.toolName === "string" && part.toolName.trim()) {
     return part.toolName.trim();

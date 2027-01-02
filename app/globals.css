@@ -1,6 +1,9 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 
+/* Streamdown renders utility classes from its own dist; scan them too. */
+@source "../node_modules/streamdown/dist";
+
 @custom-variant dark (&:is(.dark *));
 
 :root {
@@ -239,5 +242,104 @@
     animation-iteration-count: 1 !important;
     /* biome-ignore lint/complexity/noImportantStyles: intentional forced disable of all animation/transitions for users who need reduced motion */
     transition-duration: 0.01ms !important;
+  }
+}
+
+@layer components {
+  /* Streamdown / Research Copilot markdown typography */
+  .research-markdown {
+    @apply text-[15px] leading-7 text-foreground/90 break-words;
+  }
+  .research-markdown > *:first-child {
+    margin-top: 0;
+  }
+  .research-markdown > *:last-child {
+    margin-bottom: 0;
+  }
+  .research-markdown p {
+    margin: 0 0 0.7rem;
+  }
+  .research-markdown h1,
+  .research-markdown h2,
+  .research-markdown h3,
+  .research-markdown h4 {
+    @apply font-display font-bold tracking-tight text-foreground;
+    margin: 1.1rem 0 0.5rem;
+    line-height: 1.25;
+  }
+  .research-markdown h1 {
+    font-size: 1.35rem;
+  }
+  .research-markdown h2 {
+    font-size: 1.2rem;
+  }
+  .research-markdown h3 {
+    font-size: 1.05rem;
+  }
+  .research-markdown ul {
+    list-style: disc;
+    padding-left: 1.3rem;
+    margin: 0.35rem 0 0.8rem;
+  }
+  .research-markdown ol {
+    list-style: decimal;
+    padding-left: 1.3rem;
+    margin: 0.35rem 0 0.8rem;
+  }
+  .research-markdown li {
+    margin: 0.22rem 0;
+  }
+  .research-markdown li::marker {
+    color: var(--primary);
+    font-weight: 600;
+  }
+  .research-markdown a {
+    @apply font-medium text-primary underline decoration-primary/40 underline-offset-2 transition-colors hover:decoration-primary;
+  }
+  .research-markdown blockquote {
+    border-left: 3px solid
+      color-mix(in oklab, var(--primary) 55%, var(--border));
+    background: color-mix(in oklab, var(--muted) 55%, transparent);
+    padding: 0.55rem 0.9rem;
+    margin: 0.7rem 0;
+    border-radius: 0 var(--radius-md) var(--radius-md) 0;
+    color: var(--muted-foreground);
+  }
+  .research-markdown hr {
+    border: 0;
+    border-top: 1px solid var(--border);
+    margin: 1rem 0;
+  }
+  .research-markdown code:not(pre code) {
+    @apply rounded-md bg-muted px-1.5 py-0.5 font-mono text-[0.82em] text-foreground;
+    border: 1px solid var(--border);
+  }
+  .research-markdown pre {
+    margin: 0.7rem 0;
+    border-radius: var(--radius-lg);
+    border: 1px solid var(--border);
+    background: var(--paper);
+  }
+  .research-markdown table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 0.7rem 0;
+    font-size: 0.86rem;
+    display: block;
+    overflow-x: auto;
+  }
+  .research-markdown th,
+  .research-markdown td {
+    border: 1px solid var(--border);
+    padding: 0.45rem 0.65rem;
+    text-align: left;
+    vertical-align: top;
+  }
+  .research-markdown th {
+    background: var(--muted);
+    font-weight: 600;
+  }
+  .research-markdown strong {
+    @apply font-semibold text-foreground;
   }
 }

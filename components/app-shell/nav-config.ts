@@ -29,7 +29,7 @@ export const NAV_ITEMS: NavItem[] = [
   { href: "/saved", label: "Saved", icon: Bookmark },
   { href: "/applications", label: "Applications", icon: Briefcase },
   { href: "/watch", label: "Watch", icon: Eye },
-  { href: "/research", label: "Research Copilot", icon: Sparkles, soon: true },
+  { href: "/research", label: "Research Copilot", icon: Sparkles },
   {
     href: "/review",
     label: "Review queue",

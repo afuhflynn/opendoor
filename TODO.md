@@ -226,15 +226,15 @@
 
 > **Locked plan:** [`docs/plans/phase-5-plan.md`](docs/plans/phase-5-plan.md) — AI SDK 7 stateless stream route (`toUIMessageStream` + `onEnd` persistence), Convex thread/message upsert by client message id, grounded tools + stored-source citations, signed approval-gated side effects, shadcn AI Elements patterns in `components/research/`, slices 1–7.
 
-- [ ] Install shadcn/ui AI Elements patterns needed (Message, MessageScroller, Bubble, Trace, PromptInput/InputGroup, InlineCitation)
+- [x] AI Elements patterns built locally (registry network-blocked in dev shell): message/bubble layout, auto-follow scroller + jump-to-latest, collapsible tool Trace, PromptComposer (InputGroup-style), HoverCard-style citation Popover; `streamdown@2.8.4` themed via `.research-markdown`
 - [x] `lib/ai/prompts.ts` (copilot system prompt: untrusted web data, cite sources, never invent deadlines/requirements)
 - [x] `lib/ai/tools.ts`: `searchOpportunities`, `getOpportunity`, `checkMyEligibility`, `listUpcomingDeadlines`, `webResearch` (flag-gated)
 - [x] Side-effect tools with approval: `saveOpportunity`, `createApplication`, `addApplicationTask` (signed via `TOOL_APPROVAL_SECRET`)
 - [x] `app/api/chat/route.ts`: auth → Arcjet `chatAj.protect` (shield, bot, tokenBucket, prompt injection) → persist user msg → context assembly (profile, assessments, Supermemory if available) → `streamText` + tools + `toUIMessageStream`/`createUIMessageStreamResponse`
 - [x] Persist assistant `UIMessage` on finish (`onEnd` → `syncThreadMessages`) → Convex `researchMessages`; thread title derived from first user prompt in Convex (`lib/ai/title.ts` mirror)
-- [ ] `/research` + `/research/[threadId]`: `useChat`, thread sidebar (new/rename/delete), suggested prompt chips, streaming markdown, tool trace, inline citations, approval cards
-- [ ] Error states: rate limit (429), prompt injection (400), model unavailable (graceful retry / fallback message), offline
-- [ ] Suggested prompt defaults: "Fully funded tech fellowships open to Cameroonians", "What closes in the next 14 days?", "What am I missing for this scholarship?"
+- [x] `/research` + `/research/[threadId]`: `useChat` (v4 `DefaultChatTransport` + auto approval continuation), thread sidebar (new/rename/delete + mobile Sheet), suggested prompt chips, streaming markdown, tool trace, inline citations, approval cards, thread sources rail
+- [x] Error states: rate limit (429), prompt injection (400), model unavailable (graceful retry / fallback message), offline (`describeChatError` + `ChatErrorNotice`)
+- [x] Suggested prompt defaults: "Fully funded tech fellowships open to Cameroonians", "What closes in the next 14 days?", "What am I missing for this scholarship?"
 - [ ] Manual test: answer contains only real catalogue records/sources; save action requires approval and updates UI live
 - [ ] Optional: `deep-research` Inngest function behind `RESEARCH_AGENT_ENABLED` + Firecrawl Agent API
 
@@ -466,6 +466,13 @@ Files: `lib/research/*`, `lib/ai/*`, `lib/security/service-auth.ts`, `convex/{sc
 - Added `lib/ai/approval-secret.ts` (production throws without `TOOL_APPROVAL_SECRET`; dev-only fallback), documented `TOOL_APPROVAL_SECRET` in `.env.example` (`openssl rand -hex 32`) and generated a dev value in gitignored `.env.local`.
 - Next 16 Cache Components build quirk: explicit `export const runtime = "nodejs"` fails the build ("not compatible with nextConfig.cacheComponents"); removed it (Node default); `maxDuration` stays. `pnpm build` ✅ 25 routes incl. ƒ `/api/chat`. Unauthenticated smoke against `next start` ✅ 401 `NOT_AUTHENTICATED` before body parsing. Authenticated streaming/approval/live Arcjet checks deferred to Slice 6 browser smoke (need sign-in + `ARCJET_KEY`).
 - Verified: `pnpm typecheck` ✅, `pnpm lint` ✅ (2 pre-existing warnings), `pnpm test` ✅ 149, `pnpm build` ✅.
+
+### 2027-01-02 — Phase 5 slice 5 (Research UI)
+- AI Elements registry unreachable from the dev shell (`registry.ai-sdk.dev` / `elements.shadcn.com` DNS blocked), so patterns were adapted locally on the existing Base UI primitives + `streamdown` (already a dep): `components/markdown.tsx` (themed Streamdown wrapper + `.research-markdown` CSS), `components/research/{research-workspace,research-chat,message-list,message-item,tool-trace,approval-card,citation-chip,sources-strip,sources-rail,prompt-composer,thread-sidebar,chat-error,chat-error-notice,pending-prompt}.tsx`.
+- Routes: `app/(app)/research/page.tsx` (new-thread welcome) + `app/(app)/research/[threadId]/page.tsx` (async `params`); removed `soon: true` from the Research nav item so sidebar, mobile More sheet and ⌘K include it.
+- Flow: `/research` welcome composer → `createThread` → prompt staged in `sessionStorage` → `router.push('/research/[id]')`; workspace gates on `getThread` (skeleton / null → Thread missing), decodes Convex rows with `decodePersistedMessages`, mounts keyed `ResearchChat`; `useChat({ id: threadId, messages: initialMessages, transport: DefaultChatTransport('/api/chat'), sendAutomaticallyWhen: lastAssistantMessageIsCompleteWithApprovalResponses })`; approve/deny via `addToolApprovalResponse({id, approved})`; auto-scroll + jump-to-latest; per-message `CitationMapProvider` resolves `[n]` markers transformed by code-aware `linkifyCitationMarkers` into Popover citation cards (internal opportunity link + external source); sources strip + 2xl thread rail; sidebar rename/delete dialogs + mobile Sheet; Sonner toasts; offline/429/400-injection/503/404 mapping with retry/new-thread actions; composer Enter/Shift+Enter + IME guard + 8k char bound.
+- Tests: added 3 `linkifyCitationMarkers` cases → 152 passing. Cleaned pre-existing unused imports (`topbar` Plus, `sidebar` Button). `pnpm typecheck` ✅, `pnpm lint` ✅ 0 warnings, `pnpm test` ✅ 152, `pnpm build` ✅ 27 routes incl. `/research` + `/research/[threadId]`.
+- Not yet verified live in a browser: authenticated streaming, real tool/citation data, approval round-trip, reload persistence, Arcjet DRY_RUN/LIVE — Slice 6 (needs Convex dev sync + sign-in; `ARCJET_KEY` still empty).
 
 ---
 
