@@ -8,6 +8,16 @@ import {
 const MAX_PROFILES = 200;
 const MAX_MATCHES = 20;
 
+export const getProfileByUserId = internalQuery({
+  args: { userId: v.string() },
+  handler: async (ctx, args) => {
+    return await ctx.db
+      .query("profiles")
+      .withIndex("by_user", (q) => q.eq("userId", args.userId))
+      .unique();
+  },
+});
+
 export const listCompletedProfiles = internalQuery({
   args: { limit: v.optional(v.number()) },
   handler: async (ctx, args) => {

@@ -856,7 +856,7 @@ export function createCopilotTools(deps: CopilotToolDeps) {
           matched,
           missingInfo: assessment.missingInfo
             .slice(0, 10)
-            .map((item) => sanitizeText(item, 160))
+            .map((item: string) => sanitizeText(item, 160))
             .filter(Boolean),
           checks,
           engineVersion: assessment.engineVersion,
@@ -889,17 +889,22 @@ export function createCopilotTools(deps: CopilotToolDeps) {
           };
         }
 
-        const slugs = rows.map((row) => row.slug);
+        const slugs = rows.map((row: { slug: string }) => row.slug);
         const [savedRows, applicationRows, storedRecords] = await Promise.all([
           fetchQuery(api.saved.listMine, {}).catch(() => []),
           fetchQuery(api.applications.listMine, {}).catch(() => []),
           fetchQuery(api.research.getStoredSources, { slugs }),
         ]);
         const savedSlugs = new Set(
-          savedRows.map((row) => row.opportunity.slug),
+          savedRows.map(
+            (row: { opportunity: { slug: string } }) => row.opportunity.slug,
+          ),
         );
         const applicationStageBySlug = new Map<string, string>();
-        for (const row of applicationRows) {
+        for (const row of applicationRows as Array<{
+          opportunity?: { slug: string } | null;
+          application: { stage: string };
+        }>) {
           if (row.opportunity) {
             applicationStageBySlug.set(
               row.opportunity.slug,
@@ -911,43 +916,55 @@ export function createCopilotTools(deps: CopilotToolDeps) {
         const now = Date.now();
 
         const outputCitations: Citation[] = [];
-        const results = rows.map((row) => {
-          const stored = sourcesBySlug.get(row.slug);
-          const primary = stored?.sources[0];
-          let citationId: string | undefined;
-          if (stored && primary) {
-            const citation = registerSourceCitation(
-              stored,
-              primary,
-              pickEvidenceQuote(primary, ["deadline", "deadlineAt"]),
+        const results = rows.map(
+          (row: {
+            slug: string;
+            title: string;
+            organization: string;
+            summary?: string;
+            deadlineAt: number;
+            deadlineType?: string;
+            category: string;
+            fundingType: string;
+            locationScope: string;
+          }) => {
+            const stored = sourcesBySlug.get(row.slug);
+            const primary = stored?.sources[0];
+            let citationId: string | undefined;
+            if (stored && primary) {
+              const citation = registerSourceCitation(
+                stored,
+                primary,
+                pickEvidenceQuote(primary, ["deadline", "deadlineAt"]),
+              );
+              citationId = citation.id;
+              outputCitations.push(citation);
+            }
+            const deadlineDate = isoDate(row.deadlineAt) ?? "";
+            const daysUntil = Math.max(
+              0,
+              Math.ceil((row.deadlineAt - now) / 86_400_000),
             );
-            citationId = citation.id;
-            outputCitations.push(citation);
-          }
-          const deadlineDate = isoDate(row.deadlineAt) ?? "";
-          const daysUntil = Math.max(
-            0,
-            Math.ceil((row.deadlineAt - now) / 86_400_000),
-          );
-          const applicationStage = applicationStageBySlug.get(row.slug);
-          return {
-            slug: row.slug,
-            title: sanitizeText(row.title, 140),
-            organization: sanitizeText(row.organization, 100),
-            category: row.category,
-            summary: sanitizeText(row.summary, 200),
-            fundingType: row.fundingType,
-            deadlineType: row.deadlineType,
-            deadlineAt: row.deadlineAt,
-            deadlineDate,
-            daysUntil,
-            locationScope: row.locationScope,
-            saved: savedSlugs.has(row.slug),
-            ...(applicationStage ? { applicationStage } : {}),
-            url: `/opportunities/${row.slug}`,
-            ...(citationId ? { citationId } : {}),
-          };
-        });
+            const applicationStage = applicationStageBySlug.get(row.slug);
+            return {
+              slug: row.slug,
+              title: sanitizeText(row.title, 140),
+              organization: sanitizeText(row.organization, 100),
+              category: row.category,
+              summary: sanitizeText(row.summary, 200),
+              fundingType: row.fundingType,
+              deadlineType: row.deadlineType,
+              deadlineAt: row.deadlineAt,
+              deadlineDate,
+              daysUntil,
+              locationScope: row.locationScope,
+              saved: savedSlugs.has(row.slug),
+              ...(applicationStage ? { applicationStage } : {}),
+              url: `/opportunities/${row.slug}`,
+              ...(citationId ? { citationId } : {}),
+            };
+          },
+        );
 
         const uniqueCitations = dedupeCitations(outputCitations);
         return {

@@ -51,33 +51,36 @@ export const onboardingFollowup = inngest.createFunction(
       });
     });
 
-    const notification = await step.run("create-match-drop-notification", async () => {
-      const top = matches[0];
-      const count = matches.length;
-      const title =
-        count > 0
-          ? `Your match drop is ready — ${count} top ${count === 1 ? "opportunity" : "opportunities"}`
-          : "Your match drop is ready";
-      const body =
-        count > 0
-          ? top
-            ? `Top pick: ${top.title} (${top.organization}). We ranked ${count} opportunities for your profile. Open your dashboard to see the full eligibility receipts.`
-            : `We ranked ${count} opportunities for your profile. Open your dashboard to see the full eligibility receipts.`
-          : "We checked the index against your profile. New opportunities are added daily — we’ll tell you when a door opens.";
+    const notification = await step.run(
+      "create-match-drop-notification",
+      async () => {
+        const top = matches[0];
+        const count = matches.length;
+        const title =
+          count > 0
+            ? `Your match drop is ready — ${count} top ${count === 1 ? "opportunity" : "opportunities"}`
+            : "Your match drop is ready";
+        const body =
+          count > 0
+            ? top
+              ? `Top pick: ${top.title} (${top.organization}). We ranked ${count} opportunities for your profile. Open your dashboard to see the full eligibility receipts.`
+              : `We ranked ${count} opportunities for your profile. Open your dashboard to see the full eligibility receipts.`
+            : "We checked the index against your profile. New opportunities are added daily — we’ll tell you when a door opens.";
 
-      return await serviceCall<{ id: string; deduped: boolean }>(
-        "/service/notifications/create",
-        {
-          userId,
-          type: "match_drop_ready",
-          title,
-          body,
-          href: "/dashboard#match-drop",
-          // Stable dedupe key: one match-drop per user.
-          dedupeKey: "match-drop:v1",
-        },
-      );
-    });
+        return await serviceCall<{ id: string; deduped: boolean }>(
+          "/service/notifications/create",
+          {
+            userId,
+            type: "match_drop_ready",
+            title,
+            body,
+            href: "/dashboard#match-drop",
+            // Stable dedupe key: one match-drop per user.
+            dedupeKey: "match-drop:v1",
+          },
+        );
+      },
+    );
 
     if (!notification.deduped) {
       await step.sendEvent("dispatch-match-drop", {

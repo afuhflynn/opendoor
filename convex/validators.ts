@@ -265,8 +265,22 @@ export const notificationType = v.union(
 );
 
 export const notificationDelivery = v.object({
-  email: v.optional(v.union(v.literal("pending"), v.literal("sent"), v.literal("skipped"), v.literal("failed"))),
-  photon: v.optional(v.union(v.literal("pending"), v.literal("sent"), v.literal("skipped"), v.literal("failed"))),
+  email: v.optional(
+    v.union(
+      v.literal("pending"),
+      v.literal("sent"),
+      v.literal("skipped"),
+      v.literal("failed"),
+    ),
+  ),
+  photon: v.optional(
+    v.union(
+      v.literal("pending"),
+      v.literal("sent"),
+      v.literal("skipped"),
+      v.literal("failed"),
+    ),
+  ),
   emailSentAt: v.optional(v.number()),
   photonSentAt: v.optional(v.number()),
 });

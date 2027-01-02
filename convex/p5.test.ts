@@ -150,12 +150,18 @@ describe("P5 research threads & messages", () => {
 
     const listed = await ada.query(api.research.listThreads, {});
     expect(listed).toHaveLength(2);
-    expect(listed.find((thread: any) => thread._id === defaultThreadId)?.title).toBe(
-      "New research",
-    );
-    expect(listed.find((thread: any) => thread._id === titledThreadId)?.title).toBe(
-      "Fellowships in climate",
-    );
+    expect(
+      listed.find(
+        (thread: { _id: unknown; title?: string }) =>
+          thread._id === defaultThreadId,
+      )?.title,
+    ).toBe("New research");
+    expect(
+      listed.find(
+        (thread: { _id: unknown; title?: string }) =>
+          thread._id === titledThreadId,
+      )?.title,
+    ).toBe("Fellowships in climate");
 
     expect(await other.query(api.research.listThreads, {})).toEqual([]);
     expect(
@@ -517,7 +523,9 @@ describe("P5 copilot context & catalogue reads", () => {
     expect(result[0].sources[0].evidence[0].quote).toContain(
       "February 1, 2027",
     );
-    expect(result[0].sources.map((source: any) => source.id)).toContain(older);
+    expect(
+      result[0].sources.map((source: { id: string }) => source.id),
+    ).toContain(older);
   });
 
   it("lists upcoming fixed-deadline opportunities within the window sorted ascending", async () => {
@@ -540,7 +548,10 @@ describe("P5 copilot context & catalogue reads", () => {
       days: 14,
       limit: 10,
     });
-    expect(upcoming.map((item: any) => item.slug)).toEqual(["sooner-a", "soon-b"]);
+    expect(upcoming.map((item: { slug: string }) => item.slug)).toEqual([
+      "sooner-a",
+      "soon-b",
+    ]);
     expect(upcoming[0].deadlineAt).toBeLessThan(upcoming[1].deadlineAt);
   });
 });

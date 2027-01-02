@@ -78,3 +78,138 @@ export async function getMemoryContext(input: {
     return null;
   }
 }
+
+export type ProfileMemoryInput = {
+  userId: string;
+  displayName?: string;
+  countryOfResidence?: string;
+  nationality?: string;
+  educationLevel?: string;
+  fieldOfStudy?: string;
+  careerGoals?: string;
+  interests?: string[];
+  skills?: string[];
+  preferredCategories?: string[];
+  preferredFunding?: string[];
+  preferredLocations?: string[];
+  preferredWorkModes?: string[];
+};
+
+function buildProfileMemoryText(input: ProfileMemoryInput): string {
+  const lines = [
+    `OpenDoor user profile summary (user ${input.userId}).`,
+    input.displayName ? `Name: ${input.displayName}.` : null,
+    input.countryOfResidence || input.nationality
+      ? `Location/nationality: ${[input.nationality, input.countryOfResidence].filter(Boolean).join(", ")}.`
+      : null,
+    input.educationLevel || input.fieldOfStudy
+      ? `Education: ${[input.educationLevel, input.fieldOfStudy].filter(Boolean).join(" - ")}.`
+      : null,
+    input.careerGoals ? `Career goals: ${input.careerGoals}.` : null,
+    input.interests?.length
+      ? `Interests: ${input.interests.join(", ")}.`
+      : null,
+    input.skills?.length ? `Skills: ${input.skills.join(", ")}.` : null,
+    input.preferredCategories?.length
+      ? `Preferred categories: ${input.preferredCategories.join(", ")}.`
+      : null,
+    input.preferredFunding?.length
+      ? `Preferred funding: ${input.preferredFunding.join(", ")}.`
+      : null,
+    input.preferredLocations?.length
+      ? `Preferred locations: ${input.preferredLocations.join(", ")}.`
+      : null,
+    input.preferredWorkModes?.length
+      ? `Preferred work modes: ${input.preferredWorkModes.join(", ")}.`
+      : null,
+  ].filter(Boolean);
+  return flattenSnippet(lines.join(" ")).slice(0, 4000);
+}
+
+async function supermemoryFetch(path: string, init: RequestInit) {
+  const apiKey = process.env.SUPERMEMORY_API_KEY?.trim();
+  if (!apiKey) return null;
+  const base = (
+    process.env.SUPERMEMORY_API_URL?.trim() || "https://api.supermemory.ai"
+  ).replace(/\/$/, "");
+  const res = await fetch(`${base}${path}`, {
+    ...init,
+    headers: {
+      Authorization: `Bearer ${apiKey}`,
+      "Content-Type": "application/json",
+      ...(init.headers ?? {}),
+    },
+  });
+  const json = await res.json().catch(() => null);
+  return { ok: res.ok, status: res.status, json };
+}
+
+/**
+ * Best-effort profile sync. Safe to call after onboarding/profile save.
+ * No-ops when Supermemory is not configured.
+ */
+export async function syncProfileMemory(
+  input: ProfileMemoryInput,
+): Promise<{ ok: boolean; skipped?: boolean; reason?: string }> {
+  if (!isSupermemoryConfigured()) {
+    return { ok: false, skipped: true, reason: "SUPERMEMORY_API_KEY missing" };
+  }
+  const content = buildProfileMemoryText(input);
+  if (!content) return { ok: false, skipped: true, reason: "empty_profile" };
+  const containerTag = memoryNamespaceForUser(input.userId);
+  const customId = `profile:${input.userId}`;
+  try {
+    const result = await supermemoryFetch("/v3/documents", {
+      method: "POST",
+      body: JSON.stringify({
+        content,
+        containerTag,
+        customId,
+        metadata: {
+          type: "opendoor_profile",
+          userId: input.userId,
+          updatedAt: new Date().toISOString(),
+        },
+      }),
+    });
+    if (!result) return { ok: false, skipped: true, reason: "not_configured" };
+    if (!result.ok) {
+      return { ok: false, reason: `supermemory_${result.status}` };
+    }
+    return { ok: true };
+  } catch (error) {
+    console.warn("[memory] supermemory sync failed; continuing", {
+      error: error instanceof Error ? error.message : String(error),
+    });
+    return { ok: false, reason: "request_failed" };
+  }
+}
+
+/**
+ * Best-effort deletion for account/data removal flows.
+ */
+export async function deleteUserMemory(
+  userId: string,
+): Promise<{ ok: boolean; skipped?: boolean; reason?: string }> {
+  if (!isSupermemoryConfigured()) {
+    return { ok: false, skipped: true, reason: "SUPERMEMORY_API_KEY missing" };
+  }
+  const containerTag = memoryNamespaceForUser(userId.trim());
+  try {
+    // Attempt container-tag scoped deletion (API shape may vary; fail gracefully).
+    const result = await supermemoryFetch(
+      `/v3/documents?containerTag=${encodeURIComponent(containerTag)}`,
+      { method: "DELETE" },
+    );
+    if (!result) return { ok: false, skipped: true, reason: "not_configured" };
+    if (!result.ok) {
+      return { ok: false, reason: `supermemory_${result.status}` };
+    }
+    return { ok: true };
+  } catch (error) {
+    console.warn("[memory] supermemory delete failed; continuing", {
+      error: error instanceof Error ? error.message : String(error),
+    });
+    return { ok: false, reason: "request_failed" };
+  }
+}

@@ -2,7 +2,7 @@
 
 > Companion to [`BUILD_PLAN.md`](./BUILD_PLAN.md). Check items off as they land.
 > **Target submit:** Jan 3, 2027 · **Hard cutoff:** Jan 4, 2027, 08:59 WAT (07:59 UTC)
-> **Last updated:** 2027-01-02 — **P6 execution started** (dispatch + email templates + settings UI + watch fan-out/check-now + 24h match-drop reconciliation landed; Photon/Supermemory sync+delete and live external-channel/watch-diff smoke still pending). P5 plan locked/in progress; P4 code complete (final audit in P7); P3 live smoke verified.
+> **Last updated:** 2027-01-02 — **P6 mostly shipped** (dispatch email+Photon, settings UI, 24h match-drop reconciliation, watch fan-out/check-now/diff timeline, Supermemory profile sync+Convex data deletion hook landed; live channel smoke + deep structured watch re-extraction remain). P5 in progress; P4 code complete (final audit in P7).
 
 ## Status snapshot
 
@@ -14,7 +14,7 @@
 | P3 — Firecrawl + Inngest ingestion | Dec 30–31 | Code complete; live AI smoke pending (OpenRouter key) | Real URL → published opportunity with evidence |
 | P4 — Core product UX + full onboarding vision | Dec 30–31 | **Code complete** (final audit in P7) | Full 12-screen onboarding + gate; shell/⌘K/bell; browse → detail → save → apply; dashboard/saved/watch/landing all shipped; 88 tests + build green |
 | P5 — AI copilot + AI Elements | Jan 1–2 | **Plan locked / in progress** ([plan](docs/plans/phase-5-plan.md)) | Streamed cited chat with tools + approval |
-| P6 — Notifications, Watch, Supermemory | Jan 1–2 | **In progress (partial)** — in-app engine+bell, dispatch Inngest (event+15m drain), email templates, settings UI, 24h match-drop reconciliation, watch fan-out + Check now shipped; Photon adapter/Supermemory sync+delete/live external-channel smoke pending | Reminders, 24h drop, diffs, memory fallback |
+| P6 — Notifications, Watch, Supermemory | Jan 1–2 | **In progress (mostly shipped)** — in-app engine+bell, dispatch (email+Photon), settings UI, 24h match-drop reconciliation, watch fan-out/check-now/diff timeline, Supermemory profile sync+delete hook shipped; live external-channel smoke + deep structured watch re-extraction still pending | Reminders, 24h drop, diffs, memory fallback |
 | P7 — Polish, tests, seed, deploy | Jan 2–3 | Not started | Production live + demo story clean |
 | P8 — Submission | Jan 3 | Not started | Submitted on buildbreak.sh |
 
@@ -259,18 +259,18 @@
 
 ### Opportunity Watch
 - [x] `watch-refresh` Inngest cron + "Check now" manual trigger (`/api/watch/refresh` → Inngest event)
-- [ ] Scrape → contentHash → diff structured fields → snapshots + opportunity update
-- [ ] Meaningful-change classification; ambiguous/large changes → `needs_review`
+- [~] Scrape → contentHash → snapshot + changed-field record on refresh; watcher fan-out notifications created. Full re-extraction/structured field diff + opportunity update still pending.
+- [~] Meaningful-change classification basic (content changed); ambiguous/large-change `needs_review` escalation still pending
 - [x] Watcher fan-out notifications on source change (watchers + active applications, deduped per source/content hash)
 - [~] `/watch` UI shows change timeline and snapshot summaries/fields; structured field-diff extraction on refresh is still basic (hash/content change + optional changedFields payload)
 - [ ] Verify a simulated deadline change produces snapshot + notification
 
 ### Photon & Supermemory
-- [ ] `lib/notifications/photon.ts` adapter (Telegram first; WhatsApp if quick) with graceful skip when unconfigured
-- [ ] Channel handle linking flow in notification settings
-- [ ] `lib/memory/supermemory.ts`: sync profile summary on onboarding/profile update; retrieve context in ranking/copilot; delete on account deletion
-- [ ] Fallback tests: missing Supermemory/Photon keys keep core flows working
-- [ ] Account deletion removes profile + user data + Supermemory namespace (document Convex auth user cleanup)
+- [x] `lib/notifications/photon.ts` adapter (Telegram first, WhatsApp supported) with graceful skip when unconfigured; wired into dispatch-notification
+- [x] Channel handle linking fields in notification settings (Telegram chat ID / WhatsApp number) stored in preferences
+- [~] `lib/memory/supermemory.ts`: read-only context retrieval existed; added profile-summary sync on profile save/onboarding and delete-user-memory action + Convex `account.deleteMyData` cleanup hook; live sync/delete smoke still pending
+- [~] Fallback behavior implemented (missing keys skip gracefully); dedicated fallback tests still pending
+- [~] `convex/account.ts` deletes Convex-owned user data and schedules Supermemory namespace deletion; Better Auth account/session deletion still documented as separate
 
 **P6 exit check:** Deadline reminder + 24h match drop are delivered in-app and via at least one external channel in dev/prod; watch diff visible in `/watch`; everything works with Supermemory disabled.
 
@@ -488,3 +488,9 @@ Files: `lib/research/*`, `lib/ai/*`, `lib/security/service-auth.ts`, `convex/{sc
 - Shipped settings UI (`/settings/notifications`) backed by `notifications.getPreferences/updatePreferences` (channels, lead days, timezone, quiet hours). Added watch manual trigger (`POST /api/watch/refresh` + "Check now" button) and source-change watcher fan-out notifications in `service.recordWatchCheck` (deduped per source/content hash).
 - Verification: `pnpm typecheck` ✅, `pnpm test` ✅ (152), `pnpm lint` ✅. Not yet live-smoke verified: Resend delivery in deployed env, Photon channel delivery, Supermemory sync/delete, simulated deadline-change end-to-end proof.
 - Files: `lib/notifications/email.ts`, `lib/contracts/events.ts`, `convex/{notificationDispatch,service,http,validators,notifications}.ts`, `inngest/functions/{dispatch-notification,index,onboarding-followup}.ts`, `app/api/{inngest,watch/refresh}/route.ts`, `app/(app)/settings/notifications/page.tsx`, `components/settings/notification-preferences-form.tsx`, `components/watch/check-now-button.tsx`, `app/(app)/watch/page.tsx`, `TODO.md`.
+
+### 2027-01-02 — P6 execution (Photon + Supermemory + cleanup)
+- Added `lib/notifications/photon.ts` (Telegram-first/WhatsApp, graceful skip) and wired Photon into `dispatch-notification` external delivery (email+Photon delivery marking per notification).
+- Extended `lib/memory/supermemory.ts` with profile-summary sync + delete helpers; added Convex `memoryActions` (sync/delete) scheduled from `profiles.upsert/completeOnboarding` and `account.deleteMyData` (Convex-owned data cleanup + Supermemory deletion schedule).
+- Updated `.env.example` with `PHOTON_API_URL`. Verification: `pnpm typecheck` ✅, `pnpm test` ✅ (152), `pnpm lint` ✅, `npx convex codegen --typecheck=disable` ✅.
+- Files: `lib/notifications/{photon.ts,dispatch-notification.ts}`, `lib/memory/supermemory.ts`, `convex/{memoryActions.ts,account.ts,profiles.ts,service.ts}`, `.env.example`, `TODO.md`.

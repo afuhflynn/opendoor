@@ -7,6 +7,7 @@ import {
   sourceChangedEmailTemplate,
   welcomeEmailTemplate,
 } from "@/lib/notifications/email";
+import { sendPhotonMessage } from "@/lib/notifications/photon";
 import { serviceCall } from "@/lib/research/serviceClient";
 
 type Pending = {
@@ -30,7 +31,9 @@ type DispatchContext = {
     emailEnabled?: boolean;
     inAppEnabled?: boolean;
     telegramEnabled?: boolean;
+    telegramChatId?: string;
     whatsappEnabled?: boolean;
+    whatsappNumber?: string;
   } | null;
   email: string | null;
 } | null;
@@ -70,46 +73,89 @@ function buildEmail(ctx: NonNullable<DispatchContext>["notification"]) {
   };
 }
 
+function buildPhotonText(ctx: NonNullable<DispatchContext>["notification"]) {
+  const siteUrl = process.env.SITE_URL ?? "http://localhost:3000";
+  const link = ctx.href ? `${siteUrl}${ctx.href}` : siteUrl;
+  return `${ctx.title}\n\n${ctx.body}\n\n${link}`;
+}
+
 async function dispatchOne(notificationId: string) {
   const context = await serviceCall<DispatchContext>(
     "/service/notifications/dispatch-context",
     { notificationId },
   );
   if (!context?.notification) {
-    return { ok: false, email: "skipped", reason: "not_found" as const };
+    return {
+      ok: false,
+      email: "skipped",
+      photon: "skipped",
+      reason: "not_found" as const,
+    };
   }
 
+  // Email
+  let emailStatus = "skipped";
+  let emailReason: string | undefined;
   const emailEnabled = context.prefs?.emailEnabled ?? true;
   if (!emailEnabled) {
-    await serviceCall("/service/notifications/mark-delivery", {
-      notificationId,
-      channel: "email",
-      status: "skipped",
-      reason: "preference_disabled",
-    });
-    return { ok: true, email: "skipped", reason: "preference_disabled" };
+    emailReason = "preference_disabled";
+  } else if (!context.email) {
+    emailReason = "no_email";
+  } else {
+    const template = buildEmail(context.notification);
+    const result = await sendEmail({ to: context.email, ...template });
+    emailStatus = result.ok ? "sent" : result.skipped ? "skipped" : "failed";
+    emailReason = result.ok ? undefined : result.reason;
   }
-
-  if (!context.email) {
-    await serviceCall("/service/notifications/mark-delivery", {
-      notificationId,
-      channel: "email",
-      status: "skipped",
-      reason: "no_email",
-    });
-    return { ok: true, email: "skipped", reason: "no_email" };
-  }
-
-  const template = buildEmail(context.notification);
-  const result = await sendEmail({ to: context.email, ...template });
-  const status = result.ok ? "sent" : result.skipped ? "skipped" : "failed";
   await serviceCall("/service/notifications/mark-delivery", {
     notificationId,
     channel: "email",
-    status,
-    reason: result.ok ? undefined : result.reason,
+    status: emailStatus,
+    reason: emailReason,
   });
-  return { ok: result.ok || result.skipped === true, email: status, reason: result.ok ? undefined : result.reason };
+
+  // Photon (Telegram first, then WhatsApp)
+  let photonStatus = "skipped";
+  let photonReason: string | undefined;
+  const telegramEnabled = context.prefs?.telegramEnabled ?? false;
+  const whatsappEnabled = context.prefs?.whatsappEnabled ?? false;
+  const telegramTo = context.prefs?.telegramChatId?.trim();
+  const whatsappTo = context.prefs?.whatsappNumber?.trim();
+  const text = buildPhotonText(context.notification);
+
+  if (telegramEnabled && telegramTo) {
+    const r = await sendPhotonMessage({
+      channel: "telegram",
+      to: telegramTo,
+      text,
+    });
+    photonStatus = r.ok ? "sent" : r.skipped ? "skipped" : "failed";
+    photonReason = r.ok ? undefined : r.reason;
+  } else if (whatsappEnabled && whatsappTo) {
+    const r = await sendPhotonMessage({
+      channel: "whatsapp",
+      to: whatsappTo,
+      text,
+    });
+    photonStatus = r.ok ? "sent" : r.skipped ? "skipped" : "failed";
+    photonReason = r.ok ? undefined : r.reason;
+  } else {
+    photonReason =
+      telegramEnabled || whatsappEnabled ? "missing_recipient" : "not_enabled";
+  }
+  await serviceCall("/service/notifications/mark-delivery", {
+    notificationId,
+    channel: "photon",
+    status: photonStatus,
+    reason: photonReason,
+  });
+
+  return {
+    ok: true,
+    email: emailStatus,
+    photon: photonStatus,
+    reason: emailReason ?? photonReason,
+  };
 }
 
 export const dispatchNotification = inngest.createFunction(
@@ -148,11 +194,18 @@ export const dispatchNotification = inngest.createFunction(
       const result = await step.run(`dispatch:${item._id}`, () =>
         dispatchOne(item._id),
       );
-      if (result.email === "sent") sent += 1;
-      else if (result.email === "failed") failed += 1;
+      if (result.email === "sent" || result.photon === "sent") sent += 1;
+      else if (result.email === "failed" || result.photon === "failed")
+        failed += 1;
       else skipped += 1;
     }
 
-    return { mode: "drain" as const, pending: pending.length, sent, skipped, failed };
+    return {
+      mode: "drain" as const,
+      pending: pending.length,
+      sent,
+      skipped,
+      failed,
+    };
   },
 );

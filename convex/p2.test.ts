@@ -458,11 +458,13 @@ describe("seed data", () => {
     });
     expect(assessments).toHaveLength(16);
     const eligible = assessments.filter(
-      (entry: any) => entry.assessment.status === "eligible",
+      (entry: { assessment: { status: string } }) =>
+        entry.assessment.status === "eligible",
     );
     expect(eligible.length).toBeGreaterThan(0);
     const potentially = assessments.filter(
-      (entry: any) => entry.assessment.status === "potentially_eligible",
+      (entry: { assessment: { status: string } }) =>
+        entry.assessment.status === "potentially_eligible",
     );
     expect(potentially.length).toBeGreaterThan(0);
   });

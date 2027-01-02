@@ -17,7 +17,9 @@ export function isEmailConfigured() {
   return Boolean(process.env.RESEND_API_KEY?.trim());
 }
 
-export async function sendEmail(payload: EmailPayload): Promise<
+export async function sendEmail(
+  payload: EmailPayload,
+): Promise<
   | { ok: true; id?: string; skipped?: false }
   | { ok: false; skipped: true; reason: string }
   | { ok: false; skipped?: false; reason: string }
@@ -41,9 +43,10 @@ export async function sendEmail(payload: EmailPayload): Promise<
         text: payload.text,
       }),
     });
-    const json = (await res.json().catch(() => null)) as
-      | { id?: string; message?: string }
-      | null;
+    const json = (await res.json().catch(() => null)) as {
+      id?: string;
+      message?: string;
+    } | null;
     if (!res.ok) {
       return {
         ok: false,
@@ -74,10 +77,18 @@ function escapeHtml(value: string) {
     .replace(/'/g, "&#39;");
 }
 
-function layout(opts: { eyebrow: string; title: string; body: string; ctaLabel?: string; ctaUrl?: string; footer?: string }) {
-  const cta = opts.ctaLabel && opts.ctaUrl
-    ? `<p style="margin:0 0 24px"><a href="${escapeHtml(opts.ctaUrl)}" style="display:inline-block;background:#C44B2B;color:#FFF8F2;padding:12px 18px;text-decoration:none;border-radius:6px">${escapeHtml(opts.ctaLabel)}</a></p>`
-    : "";
+function layout(opts: {
+  eyebrow: string;
+  title: string;
+  body: string;
+  ctaLabel?: string;
+  ctaUrl?: string;
+  footer?: string;
+}) {
+  const cta =
+    opts.ctaLabel && opts.ctaUrl
+      ? `<p style="margin:0 0 24px"><a href="${escapeHtml(opts.ctaUrl)}" style="display:inline-block;background:#C44B2B;color:#FFF8F2;padding:12px 18px;text-decoration:none;border-radius:6px">${escapeHtml(opts.ctaLabel)}</a></p>`
+      : "";
   const footer = opts.footer
     ? `<p style="font-size:13px;line-height:1.7;color:#5C625D;margin:0">${opts.footer}</p>`
     : "";
@@ -151,13 +162,21 @@ export function welcomeEmailTemplate(name?: string | null) {
   };
 }
 
-export function matchDropEmailTemplate(input: { count: number; topTitle?: string | null; href?: string | null }) {
+export function matchDropEmailTemplate(input: {
+  count: number;
+  topTitle?: string | null;
+  href?: string | null;
+}) {
   const url = `${getSiteUrl()}${input.href ?? "/dashboard#match-drop"}`;
-  const body = input.count > 0
-    ? `We found <strong>${input.count}</strong> top ${input.count === 1 ? "opportunity" : "opportunities"} that fit your profile.${input.topTitle ? ` Top pick: <strong>${escapeHtml(input.topTitle)}</strong>.` : ""} Open your dashboard to see the full eligibility receipts.`
-    : `We checked the index against your profile. Nothing is a perfect fit yet, but new opportunities are added daily and we’ll let you know when a door opens.`;
+  const body =
+    input.count > 0
+      ? `We found <strong>${input.count}</strong> top ${input.count === 1 ? "opportunity" : "opportunities"} that fit your profile.${input.topTitle ? ` Top pick: <strong>${escapeHtml(input.topTitle)}</strong>.` : ""} Open your dashboard to see the full eligibility receipts.`
+      : `We checked the index against your profile. Nothing is a perfect fit yet, but new opportunities are added daily and we’ll let you know when a door opens.`;
   return {
-    subject: input.count > 0 ? `Your match drop: ${input.count} ${input.count === 1 ? "door is open" : "doors are open"}` : "Your match drop is ready",
+    subject:
+      input.count > 0
+        ? `Your match drop: ${input.count} ${input.count === 1 ? "door is open" : "doors are open"}`
+        : "Your match drop is ready",
     html: layout({
       eyebrow: "Match drop",
       title: "Your 24-hour match drop is ready",
@@ -170,9 +189,17 @@ export function matchDropEmailTemplate(input: { count: number; topTitle?: string
   };
 }
 
-export function deadlineReminderEmailTemplate(input: { title: string; daysLeft: number; org?: string | null; href?: string | null }) {
+export function deadlineReminderEmailTemplate(input: {
+  title: string;
+  daysLeft: number;
+  org?: string | null;
+  href?: string | null;
+}) {
   const url = `${getSiteUrl()}${input.href ?? "/saved"}`;
-  const when = input.daysLeft <= 0 ? "today" : `in ${input.daysLeft} day${input.daysLeft === 1 ? "" : "s"}`;
+  const when =
+    input.daysLeft <= 0
+      ? "today"
+      : `in ${input.daysLeft} day${input.daysLeft === 1 ? "" : "s"}`;
   const body = `<strong>${escapeHtml(input.title)}</strong>${input.org ? ` (${escapeHtml(input.org)})` : ""} closes ${when}. Open the opportunity to review requirements and finish your application.`;
   return {
     subject: `Deadline ${when}: ${input.title}`,
@@ -182,13 +209,18 @@ export function deadlineReminderEmailTemplate(input: { title: string; daysLeft: 
       body,
       ctaLabel: "Review opportunity",
       ctaUrl: url,
-      footer: "You’re receiving this because you saved or applied to this opportunity.",
+      footer:
+        "You’re receiving this because you saved or applied to this opportunity.",
     }),
     text: `Deadline ${when}: ${input.title}${input.org ? ` (${input.org})` : ""}.\n\nReview opportunity: ${url}`,
   };
 }
 
-export function sourceChangedEmailTemplate(input: { title: string; changeSummary: string; href?: string | null }) {
+export function sourceChangedEmailTemplate(input: {
+  title: string;
+  changeSummary: string;
+  href?: string | null;
+}) {
   const url = `${getSiteUrl()}${input.href ?? "/watch"}`;
   return {
     subject: `Source updated: ${input.title}`,
@@ -198,7 +230,8 @@ export function sourceChangedEmailTemplate(input: { title: string; changeSummary
       body: `<strong>${escapeHtml(input.title)}</strong><br/><br/>${escapeHtml(input.changeSummary)}`,
       ctaLabel: "See what changed",
       ctaUrl: url,
-      footer: "You’re receiving this because watch is enabled for this opportunity.",
+      footer:
+        "You’re receiving this because watch is enabled for this opportunity.",
     }),
     text: `Source updated: ${input.title}\n\n${input.changeSummary}\n\nSee what changed: ${url}`,
   };

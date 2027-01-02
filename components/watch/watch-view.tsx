@@ -125,70 +125,93 @@ export function WatchView() {
           </div>
         ) : (
           <ol className="relative space-y-3 border-l border-border pl-6">
-            {changes.map(({ snapshot, opportunity }) => (
-              <li key={snapshot._id} className="relative">
-                <span
-                  className="absolute -left-[27px] top-4 size-3 rounded-full border-2 border-background bg-primary"
-                  aria-hidden
-                />
-                <article className="rounded-2xl border border-border bg-card p-4 shadow-soft">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    {opportunity ? (
-                      <Link
-                        href={`/opportunities/${opportunity.slug}`}
-                        className="font-display text-base font-bold tracking-tight hover:text-primary"
-                      >
-                        {opportunity.title}
-                      </Link>
-                    ) : (
-                      <span className="font-display text-base font-bold">
-                        Opportunity
-                      </span>
-                    )}
-                    <time
-                      className="font-mono text-[10px] uppercase tracking-wide text-muted-foreground"
-                      title={formatDateTime(snapshot.capturedAt)}
-                    >
-                      {relativeTime(snapshot.capturedAt)}
-                    </time>
-                  </div>
-                  <p className="mt-1 text-sm leading-6 text-muted-foreground">
-                    {snapshot.changeSummary}
-                  </p>
-                  {snapshot.changedFields.length > 0 && (
-                    <ul className="mt-3 space-y-1.5">
-                      {snapshot.changedFields.map((change, i) => (
-                        <li
-                          key={`${change.field}-${i}`}
-                          className="rounded-lg border border-border/60 bg-muted/40 px-3 py-2 text-xs"
+            {changes.map(
+              ({
+                snapshot,
+                opportunity,
+              }: {
+                snapshot: {
+                  _id: string;
+                  capturedAt: number;
+                  changeSummary: string;
+                  changedFields: Array<{ field: string; summary: string }>;
+                };
+                opportunity: { slug: string; title: string } | null;
+              }) => (
+                <li key={snapshot._id} className="relative">
+                  <span
+                    className="absolute -left-[27px] top-4 size-3 rounded-full border-2 border-background bg-primary"
+                    aria-hidden
+                  />
+                  <article className="rounded-2xl border border-border bg-card p-4 shadow-soft">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      {opportunity ? (
+                        <Link
+                          href={`/opportunities/${opportunity.slug}`}
+                          className="font-display text-base font-bold tracking-tight hover:text-primary"
                         >
-                          <p className="font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-foreground/70">
-                            {change.field}
-                          </p>
-                          <p className="mt-0.5 leading-5 text-muted-foreground">
-                            {change.summary}
-                          </p>
-                          {(change.previous || change.current) && (
-                            <div className="mt-1 grid gap-1 sm:grid-cols-2">
-                              {change.previous && (
-                                <span className="rounded bg-not-eligible/10 px-2 py-1 text-not-eligible line-through decoration-not-eligible/40">
-                                  {change.previous}
-                                </span>
+                          {opportunity.title}
+                        </Link>
+                      ) : (
+                        <span className="font-display text-base font-bold">
+                          Opportunity
+                        </span>
+                      )}
+                      <time
+                        className="font-mono text-[10px] uppercase tracking-wide text-muted-foreground"
+                        title={formatDateTime(snapshot.capturedAt)}
+                      >
+                        {relativeTime(snapshot.capturedAt)}
+                      </time>
+                    </div>
+                    <p className="mt-1 text-sm leading-6 text-muted-foreground">
+                      {snapshot.changeSummary}
+                    </p>
+                    {snapshot.changedFields.length > 0 && (
+                      <ul className="mt-3 space-y-1.5">
+                        {snapshot.changedFields.map(
+                          (
+                            change: {
+                              field: string;
+                              summary: string;
+                              previous?: string;
+                              current?: string;
+                            },
+                            i: number,
+                          ) => (
+                            <li
+                              key={`${change.field}-${i}`}
+                              className="rounded-lg border border-border/60 bg-muted/40 px-3 py-2 text-xs"
+                            >
+                              <p className="font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-foreground/70">
+                                {change.field}
+                              </p>
+                              <p className="mt-0.5 leading-5 text-muted-foreground">
+                                {change.summary}
+                              </p>
+                              {(change.previous || change.current) && (
+                                <div className="mt-1 grid gap-1 sm:grid-cols-2">
+                                  {change.previous && (
+                                    <span className="rounded bg-not-eligible/10 px-2 py-1 text-not-eligible line-through decoration-not-eligible/40">
+                                      {change.previous}
+                                    </span>
+                                  )}
+                                  {change.current && (
+                                    <span className="rounded bg-eligible/10 px-2 py-1 text-eligible">
+                                      {change.current}
+                                    </span>
+                                  )}
+                                </div>
                               )}
-                              {change.current && (
-                                <span className="rounded bg-eligible/10 px-2 py-1 text-eligible">
-                                  {change.current}
-                                </span>
-                              )}
-                            </div>
-                          )}
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                </article>
-              </li>
-            ))}
+                            </li>
+                          ),
+                        )}
+                      </ul>
+                    )}
+                  </article>
+                </li>
+              ),
+            )}
           </ol>
         )}
       </section>

@@ -1,4 +1,5 @@
 import { v } from "convex/values";
+import { internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
 import { mutation, query } from "./_generated/server";
 import { recomputeAssessmentsForUser } from "./lib/assessments";
@@ -148,6 +149,9 @@ export const upsert = mutation({
     }
 
     await recomputeAssessmentsForUser(ctx, userId, now);
+    await ctx.scheduler.runAfter(0, internal.memoryActions.syncProfile, {
+      userId,
+    });
     return profileId;
   },
 });
@@ -201,6 +205,9 @@ export const completeOnboarding = mutation({
     if (existingDraft) await ctx.db.delete(existingDraft._id);
 
     await recomputeAssessmentsForUser(ctx, userId, now);
+    await ctx.scheduler.runAfter(0, internal.memoryActions.syncProfile, {
+      userId,
+    });
     return { profileId, firstMatchDropAt };
   },
 });
