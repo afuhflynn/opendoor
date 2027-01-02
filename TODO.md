@@ -2,7 +2,7 @@
 
 > Companion to [`BUILD_PLAN.md`](./BUILD_PLAN.md). Check items off as they land.
 > **Target submit:** Jan 3, 2027 · **Hard cutoff:** Jan 4, 2027, 08:59 WAT (07:59 UTC)
-> **Last updated:** 2027-01-02 — **P5 plan locked and execution starting** (Research Copilot: grounded tools, approval-gated actions, persistent threads, AI Elements UI, Arcjet chat enforcement; see [docs/plans/phase-5-plan.md](docs/plans/phase-5-plan.md)). Earlier status: P4 code complete + final audit folded into P7; P3 code complete + live smoke verified; P6 partial (notification engine, watch refresh, discovery/match-drop Inngest functions shipped) — see P6 note below.
+> **Last updated:** 2027-01-02 — **P6 execution started** (dispatch + email templates + settings UI + watch fan-out/check-now + 24h match-drop reconciliation landed; Photon/Supermemory sync+delete and live external-channel/watch-diff smoke still pending). P5 plan locked/in progress; P4 code complete (final audit in P7); P3 live smoke verified.
 
 ## Status snapshot
 
@@ -14,7 +14,7 @@
 | P3 — Firecrawl + Inngest ingestion | Dec 30–31 | Code complete; live AI smoke pending (OpenRouter key) | Real URL → published opportunity with evidence |
 | P4 — Core product UX + full onboarding vision | Dec 30–31 | **Code complete** (final audit in P7) | Full 12-screen onboarding + gate; shell/⌘K/bell; browse → detail → save → apply; dashboard/saved/watch/landing all shipped; 88 tests + build green |
 | P5 — AI copilot + AI Elements | Jan 1–2 | **Plan locked / in progress** ([plan](docs/plans/phase-5-plan.md)) | Streamed cited chat with tools + approval |
-| P6 — Notifications, Watch, Supermemory | Jan 1–2 | **In progress (partial)** — notification engine, bell, watch refresh, discovery + match-drop Inngest shipped; Resend templates/Photon/Supermemory/preferences UI pending | Reminders, 24h drop, diffs, memory fallback |
+| P6 — Notifications, Watch, Supermemory | Jan 1–2 | **In progress (partial)** — in-app engine+bell, dispatch Inngest (event+15m drain), email templates, settings UI, 24h match-drop reconciliation, watch fan-out + Check now shipped; Photon adapter/Supermemory sync+delete/live external-channel smoke pending | Reminders, 24h drop, diffs, memory fallback |
 | P7 — Polish, tests, seed, deploy | Jan 2–3 | Not started | Production live + demo story clean |
 | P8 — Submission | Jan 3 | Not started | Submitted on buildbreak.sh |
 
@@ -249,20 +249,20 @@
 > **Status reconciliation (2027-01-02):** partial work already shipped on `main` — `9f68b83` (deterministic notification engine + live bell actions) and `f99c4dc` (platform-driven match drop + discovery/watch Inngest functions + service endpoints). Still pending from the checklist below: Resend templates/Better Auth email callbacks, Photon channel, Supermemory sync/retrieval/deletion, `/settings/notifications` controls, and final live verification. P5 adds only a read-only Supermemory context hook with graceful skip; full P6 memory work stays here.
 
 ### Notifications
-- [ ] Resend adapter + templates (verify email, reset password, welcome, deadline reminder, match drop, source changed)
-- [ ] Better Auth email callbacks wired to Resend
-- [ ] `dispatch-notification` Inngest function + in-app notifications table writes
-- [ ] Notification bell + inbox popover/sheet with read/unread states
-- [ ] `/settings/notifications`: channel toggles, lead days, quiet hours, timezone; store in `notificationPreferences`
-- [ ] `deadline-reminders` cron (hourly/daily) with dedupe + preference-aware timing
-- [ ] `onboarding-followup` real 24h delivery: recompute top matches → in-app + email/Photon notification → deep link to dashboard match drop
+- [x] Resend adapter + templates (verify/reset existed; added welcome, deadline reminder, match drop, source changed + sendEmail helper)
+- [x] Better Auth email callbacks wired to Resend (P1; verified still wired in `convex/auth.ts`)
+- [x] `dispatch-notification` Inngest function (event-driven + 15m drain) + delivery marking; in-app notifications table writes already existed
+- [x] Notification bell + inbox popover/sheet with read/unread states (live Convex)
+- [x] `/settings/notifications`: channel toggles, lead days, quiet hours, timezone; stored in `notificationPreferences`
+- [~] `deadline-reminders` cron exists (Convex hourly, deduped) + manual bell trigger; preference-aware quiet-hours/timezone and external dispatch drain wired, but full timing policy still basic
+- [~] `onboarding-followup` reconciled to 24h `match_drop_ready` (deduped, recompute+top matches, dispatch event, deep link to dashboard match drop); Convex cron remains safety net; external email send depends on Resend env / live smoke pending
 
 ### Opportunity Watch
-- [ ] `watch-refresh` Inngest cron + "Check now" manual trigger
+- [x] `watch-refresh` Inngest cron + "Check now" manual trigger (`/api/watch/refresh` → Inngest event)
 - [ ] Scrape → contentHash → diff structured fields → snapshots + opportunity update
 - [ ] Meaningful-change classification; ambiguous/large changes → `needs_review`
-- [ ] Watcher fan-out notifications (only watchers/saved/active applications)
-- [ ] `/watch` UI shows change timeline with field diffs and source links
+- [x] Watcher fan-out notifications on source change (watchers + active applications, deduped per source/content hash)
+- [~] `/watch` UI shows change timeline and snapshot summaries/fields; structured field-diff extraction on refresh is still basic (hash/content change + optional changedFields payload)
 - [ ] Verify a simulated deadline change produces snapshot + notification
 
 ### Photon & Supermemory
@@ -481,3 +481,10 @@ Files: `lib/research/*`, `lib/ai/*`, `lib/security/service-auth.ts`, `convex/{sc
 - [x] Convex login available for `npx convex dev` (verified: dev deployment `silent-gazelle-129`; `npx convex dev --once` works)
 - [x] API key availability (dev): Firecrawl ✓ (live scrape verified), Inngest ✓ (local dev), Resend ✓ (live smoke done), SERVICE_SECRET ✓ (generated and set in `.env.local` + dev deployment), OpenRouter ✓ (set as of 2027-01-02; extraction/chat live smoke possible); Arcjet still empty (required for DRY_RUN logs + LIVE enforcement test in P5), Photon/Supermemory empty (P6)
 - [x] Confirm proposed decisions in Decisions log
+
+### 2027-01-02 — P6 execution (notifications/watch foundation)
+- Added notification dispatch foundation: Resend `sendEmail` + welcome/deadline/match-drop/source-changed templates, `dispatch-notification` Inngest function (event-driven + 15m drain), Convex service endpoints for dispatch context/pending/delivery marking, and `notificationRequested` event contract.
+- Reconciled 24h match drop: `onboarding-followup` now creates deduped `match_drop_ready` notification, deep-links to `/dashboard#match-drop`, and emits dispatch event; Convex cron remains a safety-net dedupe.
+- Shipped settings UI (`/settings/notifications`) backed by `notifications.getPreferences/updatePreferences` (channels, lead days, timezone, quiet hours). Added watch manual trigger (`POST /api/watch/refresh` + "Check now" button) and source-change watcher fan-out notifications in `service.recordWatchCheck` (deduped per source/content hash).
+- Verification: `pnpm typecheck` ✅, `pnpm test` ✅ (152), `pnpm lint` ✅. Not yet live-smoke verified: Resend delivery in deployed env, Photon channel delivery, Supermemory sync/delete, simulated deadline-change end-to-end proof.
+- Files: `lib/notifications/email.ts`, `lib/contracts/events.ts`, `convex/{notificationDispatch,service,http,validators,notifications}.ts`, `inngest/functions/{dispatch-notification,index,onboarding-followup}.ts`, `app/api/{inngest,watch/refresh}/route.ts`, `app/(app)/settings/notifications/page.tsx`, `components/settings/notification-preferences-form.tsx`, `components/watch/check-now-button.tsx`, `app/(app)/watch/page.tsx`, `TODO.md`.

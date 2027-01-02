@@ -243,11 +243,24 @@ http.route({
   path: "/service/watch/record",
   method: "POST",
   handler: serviceRoute(async (ctx, body) => {
+    const rawFields = Array.isArray(body.changedFields)
+      ? body.changedFields
+      : undefined;
+    const changedFields = rawFields?.map((f) => {
+      const rec = (f ?? {}) as Record<string, unknown>;
+      return {
+        field: String(rec.field ?? "unknown"),
+        previous: typeof rec.previous === "string" ? rec.previous : undefined,
+        current: typeof rec.current === "string" ? rec.current : undefined,
+        summary: String(rec.summary ?? "Changed"),
+      };
+    });
     return await ctx.runMutation(internal.service.recordWatchCheck, {
       sourceId: requireString(body, "sourceId") as Id<"opportunitySources">,
       contentHash: optionalString(body, "contentHash"),
       changed: body.changed === true,
       changeSummary: optionalString(body, "changeSummary"),
+      changedFields,
     });
   }),
 });
@@ -289,10 +302,16 @@ http.route({
   path: "/service/notifications/dispatch-context",
   method: "POST",
   handler: serviceRoute(async (ctx, body) => {
-    const notificationId = requireString(body, "notificationId") as Id<"notifications">;
-    return await ctx.runAction(internal.notificationDispatch.getDispatchContext, {
-      notificationId,
-    });
+    const notificationId = requireString(
+      body,
+      "notificationId",
+    ) as Id<"notifications">;
+    return await ctx.runAction(
+      internal.notificationDispatch.getDispatchContext,
+      {
+        notificationId,
+      },
+    );
   }),
 });
 
@@ -301,9 +320,16 @@ http.route({
   method: "POST",
   handler: serviceRoute(async (ctx, body) => {
     return await ctx.runMutation(internal.service.markNotificationDelivery, {
-      notificationId: requireString(body, "notificationId") as Id<"notifications">,
+      notificationId: requireString(
+        body,
+        "notificationId",
+      ) as Id<"notifications">,
       channel: requireString(body, "channel") as "email" | "photon",
-      status: requireString(body, "status") as "pending" | "sent" | "skipped" | "failed",
+      status: requireString(body, "status") as
+        | "pending"
+        | "sent"
+        | "skipped"
+        | "failed",
       reason: optionalString(body, "reason"),
     });
   }),
