@@ -35,6 +35,20 @@ export function smartTruncate(
 }
 
 /**
+ * Replace ASCII control characters with spaces. Used before embedding
+ * untrusted/profile/third-party text into prompts and tool outputs so control
+ * characters can never smuggle delimiters or terminal sequences.
+ */
+export function stripControlCharacters(value: string): string {
+  let out = "";
+  for (let index = 0; index < value.length; index += 1) {
+    const code = value.charCodeAt(index);
+    out += code < 32 || code === 127 ? " " : value[index];
+  }
+  return out;
+}
+
+/**
  * Clamp the short, length-bounded profile fields to their storage limits so an
  * over-long paste can never block completion. Free-form goals are stored whole
  * and only smart-sliced during processing.

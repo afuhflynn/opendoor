@@ -87,6 +87,42 @@ export type PersistedResearchMessage = z.infer<
   typeof persistedResearchMessageSchema
 >;
 
+/** Message shape written to Convex (persistUserTurn / syncThreadMessages). */
+export const persistedResearchMessageInputSchema = z.object({
+  clientId: z.string().min(1).max(128),
+  role: researchRoleSchema,
+  parts: z.array(researchMessagePartSchema),
+});
+
+export type PersistedResearchMessageInput = z.infer<
+  typeof persistedResearchMessageInputSchema
+>;
+
+/** Thread metadata + transcript returned by `research.getThread`. */
+export const researchThreadSchema = z.object({
+  _id: z.string(),
+  title: z.string(),
+  lastMessagePreview: z.string(),
+  createdAt: z.number(),
+  updatedAt: z.number(),
+});
+
+export const researchThreadDetailSchema = z.object({
+  thread: researchThreadSchema,
+  messages: z.array(persistedResearchMessageSchema),
+});
+
+export const researchThreadSummarySchema = z.object({
+  _id: z.string(),
+  title: z.string(),
+  lastMessagePreview: z.string(),
+  updatedAt: z.number(),
+});
+
+export type ResearchThreadSummary = z.infer<typeof researchThreadSummarySchema>;
+
+export type ResearchThreadDetail = z.infer<typeof researchThreadDetailSchema>;
+
 /** Client → server chat request envelope (messages remain AI SDK UIMessages). */
 export const CHAT_MAX_MESSAGES = 100;
 export const CHAT_MAX_MESSAGE_CHARS = 8_000;
@@ -99,8 +135,36 @@ export const chatRequestBodySchema = z.object({
 
 export type ChatRequestBody = z.infer<typeof chatRequestBodySchema>;
 
-export const SUGGESTED_PROMPTS = [
-  "Fully funded tech fellowships open to Cameroonians",
-  "What closes in the next 14 days?",
-  "What am I missing for this scholarship?",
-] as const;
+/** Grounded citation returned from stored opportunity sources. */
+export const citationSchema = z.object({
+  id: z.string().min(1).max(8),
+  slug: z.string().min(1),
+  title: z.string().min(1),
+  organization: z.string().min(1),
+  sourceUrl: z.string().min(1),
+  sourceLabel: z.string().min(1),
+  evidenceQuote: z.string().optional(),
+  lastCheckedAt: z.number().optional(),
+});
+
+export type Citation = z.infer<typeof citationSchema>;
+
+/**
+ * Uniform error contract for `/api/chat` and `/research` UI mapping.
+ * - `{ error: message, code }` for auth, Arcjet, validation, missing thread,
+ *   AI unavailability, and rate limit responses.
+ */
+export const chatErrorCodes = {
+  notAuthenticated: "NOT_AUTHENTICATED",
+  onboardingRequired: "ONBOARDING_REQUIRED",
+  invalidInput: "INVALID_INPUT",
+  invalidMessages: "INVALID_MESSAGES",
+  threadNotFound: "THREAD_NOT_FOUND",
+  aiNotConfigured: "AI_NOT_CONFIGURED",
+  aiUnavailable: "AI_UNAVAILABLE",
+  rateLimited: "RATE_LIMITED",
+  promptInjection: "PROMPT_INJECTION_DETECTED",
+} as const;
+
+export type ChatErrorCode =
+  (typeof chatErrorCodes)[keyof typeof chatErrorCodes];

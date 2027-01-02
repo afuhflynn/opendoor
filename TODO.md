@@ -456,6 +456,11 @@ Files: `lib/research/*`, `lib/ai/*`, `lib/security/service-auth.ts`, `convex/{sc
 - No product code changed yet. Note for verification: `OPENROUTER_API_KEY` is now set in `.env.local`; `ARCJET_KEY` still empty (required for DRY_RUN logs + LIVE enforcement test).
 - Files: `docs/plans/phase-5-plan.md`, `TODO.md`.
 
+### 2027-01-02 — Phase 5 slices 2–3 (backend + AI core)
+- **Slice 2 (`a24ba43`):** Convex research backend — `convex/research.ts` thread CRUD (`createThread/listThreads/getThread/renameThread/deleteThread`), transcript persistence (`persistUserTurn/syncThreadMessages` upsert by `clientId`, title/preview derivation), `getChatContext`, `getStoredSources`, `listUpcomingDeadlines`, `recordAiRun`, `consumeMyQuota`; `researchWrite` rate-limit bucket; idempotent `saved.save`; schema `by_thread_client` index + extended part fields; 9 Convex tests.
+- **Slice 3 (AI core, pure/unit-tested):** `lib/ai/{chat-model,tools,prompts,context-format,context,citations,message-codec,chat-request,title,suggestions,tool-labels}.ts` + `lib/memory/supermemory.ts` read-only context. Free-chain streaming fallback middleware (before-first-output only, paid filtered unless `AI_ALLOW_PAID=true`), 7 catalogue/action tools + flag-gated `webResearch` (`RESEARCH_AGENT_ENABLED`), stored-source citation registry/`[n]` parser, UIMessage↔persisted codec, request validation/bounds, locked system prompt, deterministic titles, Supermemory graceful-skip context. Added `stripControlCharacters` in `lib/text.ts`; added `streamdown` dep. 6 new unit test files (44 new tests; 149 total green).
+- Verified: `pnpm typecheck` ✅, `pnpm lint` ✅ (2 pre-existing warnings), `pnpm test` ✅ 149 tests. `pnpm build` deferred to route/UI slices. `TOOL_APPROVAL_SECRET` still to be added in Slice 4; `ARCJET_KEY` still empty in `.env.local`.
+
 ---
 
 ## Blockers / questions

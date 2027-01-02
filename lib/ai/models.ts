@@ -46,6 +46,10 @@ function envChain(name: string): string[] | null {
   return ids.length > 0 ? ids : null;
 }
 
+export function defaultChainFor(task: AiTask): string[] {
+  return [...DEFAULT_FREE_CHAINS[task]];
+}
+
 export function modelChainFor(task: AiTask): string[] {
   const override =
     task === "extraction"
@@ -53,7 +57,7 @@ export function modelChainFor(task: AiTask): string[] {
       : task === "chat"
         ? envChain("OPENROUTER_CHAT_MODELS")
         : null;
-  return override ?? DEFAULT_FREE_CHAINS[task];
+  return override ?? defaultChainFor(task);
 }
 
 export function paidEscalationAllowed(): boolean {
@@ -72,6 +76,6 @@ export function settingsFor(task: AiTask): {
     case "title":
       return { temperature: 0.3, timeoutMs: 20_000, maxRetries: 1 };
     default:
-      return { temperature: 0.5, timeoutMs: 45_000, maxRetries: 2 };
+      return { temperature: 0.4, timeoutMs: 45_000, maxRetries: 2 };
   }
 }
