@@ -83,6 +83,70 @@ export const toggle = mutation({
   },
 });
 
+/**
+ * Idempotent save used by the Research Copilot after explicit user approval.
+ * Never unsaves an opportunity that is already saved.
+ */
+export const save = mutation({
+  args: {
+    opportunityId: v.id("opportunities"),
+    watch: v.optional(v.boolean()),
+    watchCadence: v.optional(watchCadence),
+    note: v.optional(v.string()),
+  },
+  returns: v.object({ saved: v.literal(true), watchEnabled: v.boolean() }),
+  handler: async (ctx, args) => {
+    const userId = await requireCurrentUserId(ctx);
+    await enforceRateLimit(ctx, "savedToggle", userId);
+
+    const opportunity = await ctx.db.get(args.opportunityId);
+    if (!opportunity) {
+      throw new ConvexError({
+        code: "NOT_FOUND",
+        message: "Opportunity not found.",
+      });
+    }
+
+    const existing = await ctx.db
+      .query("savedOpportunities")
+      .withIndex("by_user_opportunity", (q) =>
+        q.eq("userId", userId).eq("opportunityId", args.opportunityId),
+      )
+      .unique();
+
+    const trimmedNote = args.note?.trim();
+    if (existing) {
+      const watchEnabled = args.watch ?? existing.watchEnabled;
+      const patch: {
+        watchEnabled: boolean;
+        watchCadence?: "daily" | "weekly";
+        note?: string;
+      } = { watchEnabled };
+      if (args.watchCadence) patch.watchCadence = args.watchCadence;
+      if (trimmedNote) patch.note = trimmedNote;
+      if (
+        watchEnabled !== existing.watchEnabled ||
+        (args.watchCadence && args.watchCadence !== existing.watchCadence) ||
+        (trimmedNote && trimmedNote !== existing.note)
+      ) {
+        await ctx.db.patch(existing._id, patch);
+      }
+      return { saved: true as const, watchEnabled };
+    }
+
+    const watchEnabled = args.watch ?? false;
+    await ctx.db.insert("savedOpportunities", {
+      userId,
+      opportunityId: args.opportunityId,
+      savedAt: Date.now(),
+      watchEnabled,
+      watchCadence: args.watchCadence ?? "weekly",
+      ...(trimmedNote ? { note: trimmedNote } : {}),
+    });
+    return { saved: true as const, watchEnabled };
+  },
+});
+
 export const setWatch = mutation({
   args: {
     opportunityId: v.id("opportunities"),

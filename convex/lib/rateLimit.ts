@@ -13,13 +13,20 @@ export const rateLimiter = new RateLimiter(components.rateLimiter, {
   },
   taskWrite: { kind: "token bucket", rate: 60, period: MINUTE, capacity: 30 },
   assessmentRecompute: { kind: "fixed window", rate: 10, period: MINUTE },
+  researchWrite: {
+    kind: "token bucket",
+    rate: 120,
+    period: MINUTE,
+    capacity: 60,
+  },
 });
 
 export type RateLimitName =
   | "savedToggle"
   | "applicationWrite"
   | "taskWrite"
-  | "assessmentRecompute";
+  | "assessmentRecompute"
+  | "researchWrite";
 
 export async function enforceRateLimit(
   ctx: MutationCtx,

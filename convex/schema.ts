@@ -259,11 +259,13 @@ export default defineSchema({
   researchMessages: defineTable({
     threadId: v.id("researchThreads"),
     userId: v.string(),
+    clientId: v.optional(v.string()),
     role: researchRole,
     parts: v.array(researchMessagePart),
     createdAt: v.number(),
   })
     .index("by_thread_created", ["threadId", "createdAt"])
+    .index("by_thread_client", ["threadId", "clientId"])
     .index("by_user", ["userId"]),
 
   ingestionJobs: defineTable({

@@ -315,10 +315,13 @@ export const researchRole = v.union(
 export const researchMessagePart = v.object({
   type: v.string(),
   text: v.optional(v.string()),
+  toolCallId: v.optional(v.string()),
   toolName: v.optional(v.string()),
   state: v.optional(v.string()),
   inputJson: v.optional(v.string()),
   outputJson: v.optional(v.string()),
+  errorText: v.optional(v.string()),
+  approvalJson: v.optional(v.string()),
 });
 
 export const ingestionJobKind = v.union(
