@@ -2,7 +2,7 @@
 
 > Companion to [`BUILD_PLAN.md`](./BUILD_PLAN.md). Check items off as they land.
 > **Target submit:** Jan 3, 2027 · **Hard cutoff:** Jan 4, 2027, 08:59 WAT (07:59 UTC)
-> **Last updated:** 2026-12-30 — **P4 plan locked and execution starting** (founder directive: no scope cuts — full 12-screen adaptive onboarding + every P4 surface; "Modern warm desk" redesign with Sora; see [docs/plans/phase-4-plan.md](docs/plans/phase-4-plan.md)). Earlier status (P3 code complete: SSRF/dedupe/planner/Firecrawl wrappers, free-first AI extraction, ingest-opportunity Inngest workflow, secret-guarded Convex service endpoints, submit route + live-status modal, /review queue; 75 tests green, build green; live 2-URL smoke pending OPENROUTER_API_KEY; P2 landed: full schema, shared contracts, deterministic eligibility engine + ranking, Convex domain functions, rate limiter, seed + convex-test coverage; P1 live index count wired; email verification now requires a 6-digit code AND a verification link, and blocks sign-in until verified; Phase 3 plan drafted, Convex dev verified available)
+> **Last updated:** 2027-01-02 — **P5 plan locked and execution starting** (Research Copilot: grounded tools, approval-gated actions, persistent threads, AI Elements UI, Arcjet chat enforcement; see [docs/plans/phase-5-plan.md](docs/plans/phase-5-plan.md)). Earlier status: P4 code complete + final audit folded into P7; P3 code complete + live smoke verified; P6 partial (notification engine, watch refresh, discovery/match-drop Inngest functions shipped) — see P6 note below.
 
 ## Status snapshot
 
@@ -13,8 +13,8 @@
 | P2 — Data model, contracts & eligibility | Dec 30 | Done | Schema + engine tests + seed + assessments |
 | P3 — Firecrawl + Inngest ingestion | Dec 30–31 | Code complete; live AI smoke pending (OpenRouter key) | Real URL → published opportunity with evidence |
 | P4 — Core product UX + full onboarding vision | Dec 30–31 | **Code complete** (final audit in P7) | Full 12-screen onboarding + gate; shell/⌘K/bell; browse → detail → save → apply; dashboard/saved/watch/landing all shipped; 88 tests + build green |
-| P5 — AI copilot + AI Elements | Jan 1 | Not started | Streamed cited chat with tools + approval |
-| P6 — Notifications, Watch, Supermemory | Jan 1–2 | Not started | Reminders, 24h drop, diffs, memory fallback |
+| P5 — AI copilot + AI Elements | Jan 1–2 | **Plan locked / in progress** ([plan](docs/plans/phase-5-plan.md)) | Streamed cited chat with tools + approval |
+| P6 — Notifications, Watch, Supermemory | Jan 1–2 | **In progress (partial)** — notification engine, bell, watch refresh, discovery + match-drop Inngest shipped; Resend templates/Photon/Supermemory/preferences UI pending | Reminders, 24h drop, diffs, memory fallback |
 | P7 — Polish, tests, seed, deploy | Jan 2–3 | Not started | Production live + demo story clean |
 | P8 — Submission | Jan 3 | Not started | Submitted on buildbreak.sh |
 
@@ -220,9 +220,11 @@
 
 ---
 
-## P5 — AI layer: Research Copilot + AI Elements (Jan 1)
+## P5 — AI layer: Research Copilot + AI Elements (Jan 1–2)
 
 **Goal:** A genuinely useful, cited, safe AI research experience — not a chatbot bolted on.
+
+> **Locked plan:** [`docs/plans/phase-5-plan.md`](docs/plans/phase-5-plan.md) — AI SDK 7 stateless stream route (`toUIMessageStream` + `onEnd` persistence), Convex thread/message upsert by client message id, grounded tools + stored-source citations, signed approval-gated side effects, shadcn AI Elements patterns in `components/research/`, slices 1–7.
 
 - [ ] Install shadcn/ui AI Elements patterns needed (Message, MessageScroller, Bubble, Trace, PromptInput/InputGroup, InlineCitation)
 - [ ] `lib/ai/prompts.ts` (copilot system prompt: untrusted web data, cite sources, never invent deadlines/requirements)
@@ -243,6 +245,8 @@
 ## P6 — Notifications, Watch & Supermemory (Jan 1–2)
 
 **Goal:** OpenDoor watches opportunities and brings users back at the right time.
+
+> **Status reconciliation (2027-01-02):** partial work already shipped on `main` — `9f68b83` (deterministic notification engine + live bell actions) and `f99c4dc` (platform-driven match drop + discovery/watch Inngest functions + service endpoints). Still pending from the checklist below: Resend templates/Better Auth email callbacks, Photon channel, Supermemory sync/retrieval/deletion, `/settings/notifications` controls, and final live verification. P5 adds only a read-only Supermemory context hook with graceful skip; full P6 memory work stays here.
 
 ### Notifications
 - [ ] Resend adapter + templates (verify email, reset password, welcome, deadline reminder, match drop, source changed)
@@ -333,6 +337,11 @@
 | 2026-12-30 | Photon channels: Telegram first; WhatsApp if quick | Confirmed | Optional (P6); degrade to in-app + email when unconfigured |
 | 2026-12-29 | CSP Report-Only first, promote to enforce only if clean | Proposed | See BUILD_PLAN §20 |
 | 2026-12-30 | Visual direction pivots from editorial Fraunces "field guide" to **modern clean warm SaaS**: Sora display, rounded-2xl/3xl cards, soft shadows, pastel category chips, floating icon sidebar, sticky bottom action bars (founder refs im1–im6) | Confirmed by founder | Bone/Clay palette + evidence/verdict substance retained; BUILD_PLAN §6 typography superseded |
+| 2027-01-02 | P5 chat route is stateless; transcript persisted in Convex and synced in `toUIMessageStream` `onEnd` (upsert by client message id) | Confirmed | Handles approvals + reloads cleanly |
+| 2027-01-02 | Citations resolve only from stored `opportunitySources`/evidence carried in tool outputs; `webResearch` results are non-citable untrusted data | Confirmed | Grounding + prompt safety |
+| 2027-01-02 | Side-effect tools use `toolApproval: "user-approval"` + `TOOL_APPROVAL_SECRET` signature verification | Confirmed | No forged approvals |
+| 2027-01-02 | Copilot thread titles deterministic from first prompt; AI short title optional/later | Confirmed | Avoids extra model call |
+| 2027-01-02 | Research UI composes installed shadcn base primitives following AI Elements patterns (`components/ui/*` + `components/research/*`) | Confirmed | Matches 2026-12-29 registry decision |
 | 2026-12-30 | Onboarding ships the **full 12-screen adaptive vision** in P4 (AI follow-ups, document upload/analysis, social enrichment, AI review) with deterministic fallbacks + Quick Start depth | Confirmed by founder ("everything must be implemented") | AI never writes profile without explicit confirmation; optional screens skippable but all built |
 | 2026-12-30 | Onboarding completion gate: hard redirect on personalized app surfaces; public `/opportunities` + detail stay browsable; save/apply prompts completion | Confirmed | Proxy stays cookie-only; enforcement via server guard + reactive client shell gate |
 | 2026-12-30 | App shell wraps the `(app)` group with adaptive chrome (floating sidebar authed / public header anon); opportunities stay in `(app)` for chrome continuity | Confirmed | Deviates from BUILD_PLAN §7's marketing-group split; URLs unchanged |
@@ -441,10 +450,16 @@ Files: `lib/research/*`, `lib/ai/*`, `lib/security/service-auth.ts`, `convex/{sc
 - Validation: `pnpm typecheck` ✅, `pnpm lint` ✅, `pnpm test` ✅ 88 tests, `pnpm build` ✅ 24 routes; prod smoke `/` 200, `/opportunities` 200, `/sign-in`/`/sign-up` 200, `/onboarding`/`/saved`/`/watch` 307 → sign-in. Remaining: authenticated browser smoke + responsive/a11y audit folded into P7; `/settings/notifications` page still placeholder (P6).
 - Files: `components/app-shell/*`, `components/opportunities/*` (discovery, detail, receipt, evidence, chips), `components/applications/*`, `components/saved/*`, `components/watch/*`, `components/dashboard/dashboard-view.tsx`, `components/marketing/landing-view.tsx`, `components/onboarding/v2/*`, `app/(app)/{opportunities/[slug],applications,saved,watch}/*`, `app/page.tsx`, `app/api/onboarding/ai/route.ts`, `convex/{sources,watch,onboarding}.ts`, `convex/{applications,profiles,schema}.ts`, `lib/{format,time,opportunities/*,applications/stages,auth/guards,onboarding/flow}.ts`, `tests/unit/opportunity-filters.test.ts`.
 
+### 2027-01-02 — Phase 5 plan locked (planning)
+- Locked full-scope Phase 5 plan at `docs/plans/phase-5-plan.md`: AI SDK 7 stateless stream route (`streamText` → `toUIMessageStream`/`createUIMessageStreamResponse`, transcript synced in `onEnd` + pre-stream user turn), Convex thread/message CRUD with `clientId` upsert + context/source/upcoming-deadline queries, grounded tool set with stored-source citations, signed approval-gated side-effect tools (`toolApproval: "user-approval"` + `TOOL_APPROVAL_SECRET`), deterministic thread titles, AI Elements shadcn primitives in `components/research/`, error/offline states, slices 1–7, tests, risks, and P5 exit checklist. `deep-research` stays optional behind `RESEARCH_AGENT_ENABLED`.
+- Reconciled TODO: P5 status → plan locked/in progress; P6 status → partial (shipped notification engine, bell, watch refresh, discovery + match-drop Inngest in `9f68b83`/`f99c4dc`; Resend templates, Photon, Supermemory, preferences UI still pending). Added P5 decisions to Decisions log.
+- No product code changed yet. Note for verification: `OPENROUTER_API_KEY` is now set in `.env.local`; `ARCJET_KEY` still empty (required for DRY_RUN logs + LIVE enforcement test).
+- Files: `docs/plans/phase-5-plan.md`, `TODO.md`.
+
 ---
 
 ## Blockers / questions
 
 - [x] Convex login available for `npx convex dev` (verified: dev deployment `silent-gazelle-129`; `npx convex dev --once` works)
-- [x] API key availability (dev): Firecrawl ✓ (live scrape verified), Inngest ✓ (local dev), Resend ✓ (live smoke done), SERVICE_SECRET ✓ (generated and set in `.env.local` + dev deployment); OpenRouter, Arcjet, Photon, Supermemory still empty (OpenRouter blocks the live AI-extraction smoke; Arcjet optional in DRY_RUN; Photon/Supermemory are P6)
+- [x] API key availability (dev): Firecrawl ✓ (live scrape verified), Inngest ✓ (local dev), Resend ✓ (live smoke done), SERVICE_SECRET ✓ (generated and set in `.env.local` + dev deployment), OpenRouter ✓ (set as of 2027-01-02; extraction/chat live smoke possible); Arcjet still empty (required for DRY_RUN logs + LIVE enforcement test in P5), Photon/Supermemory empty (P6)
 - [x] Confirm proposed decisions in Decisions log
